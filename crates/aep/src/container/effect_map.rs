@@ -390,6 +390,31 @@ pub const STABILIZE: &[&str] = &["Brightness", "Levels", "Curves"];
 /// IDentifier's Display (`identifier-04` ... `identifier-06`, `1300-thirdparty.aep`).
 pub const IDENTIFIER_DISPLAY: &[&str] = &["Colors", "Luma Matte", "Alpha Matte", "Raw"];
 
+// After Effects' popup items as a user's After Effects 25.5 project stores them (`pdnm`, 10 and 17
+// items at `pard` 60).
+/// Set Channels' Set Red / Green / Blue / Alpha To Source N's (no Half, unlike Displacement Map).
+pub const SET_CHANNELS_SOURCE: &[&str] = &["Red", "Green", "Blue", "Alpha", "Luminance", "Hue", "Lightness", "Saturation", "Full", "Off"];
+/// CC RepeTile's Tiling.
+pub const REPETILE_TILING: &[&str] = &[
+    "Repeat",
+    "Checker Flip H",
+    "Checker Flip V",
+    "Unfold",
+    "Checker 180 deg",
+    "Checker Flip 45 deg",
+    "Checker 90 deg CCW",
+    "Checker 90 deg CW",
+    "Rosette",
+    "Random",
+    "None",
+    "(-",
+    "Turn CW",
+    "Turn CCW",
+    "Twist",
+    "Slide",
+    "Brick",
+];
+
 /// The effects the importer converts.
 pub const EFFECTS: &[EffectMap] = &[
     // Tint (356-364): Map Black To, Map White To, Amount to Tint; 4 = Swap Colors (a button).
@@ -1106,6 +1131,45 @@ pub const EFFECTS: &[EffectMap] = &[
             pm(6, K::Checkbox, "premultiplyMatteLayer", Conv::Checkbox),
         ],
     ),
+    // Set Channels (user files, After Effects 25.5; docs/aep-format.md 3.7): four Source Layer /
+    // Set ... To pairs, then If Layer Sizes Differ (the Stretch Layers To Fit checkbox, default on).
+    // The popups' defaults are items 1 to 4 (`pard` 56 and 62); an unset Source Layer is the layer
+    // itself, as for Set Matte.
+    fx(
+        "ADBE Set Channels",
+        "ec.channel.setchannels",
+        &[
+            pm(1, K::Layer, "sourceLayer1", Conv::LayerRef { own: false }),
+            pm(2, K::Popup, "setRedTo", Conv::Popup { default: 1, items: SET_CHANNELS_SOURCE }),
+            pm(3, K::Layer, "sourceLayer2", Conv::LayerRef { own: false }),
+            pm(4, K::Popup, "setGreenTo", Conv::Popup { default: 2, items: SET_CHANNELS_SOURCE }),
+            pm(5, K::Layer, "sourceLayer3", Conv::LayerRef { own: false }),
+            pm(6, K::Popup, "setBlueTo", Conv::Popup { default: 3, items: SET_CHANNELS_SOURCE }),
+            pm(7, K::Layer, "sourceLayer4", Conv::LayerRef { own: false }),
+            pm(8, K::Popup, "setAlphaTo", Conv::Popup { default: 4, items: SET_CHANNELS_SOURCE }),
+            pm(9, K::Checkbox, "stretchLayersToFit", Conv::Checkbox),
+        ],
+    ),
+    // CC RepeTile (user files, After Effects 25.5): Expand Right / Left / Down / Up are integer
+    // sliders in pixels (valid max 20 000, default 0), Tiling a popup of 17 items with one separator
+    // (`pard` 62 holds 1, taken as the fresh default: H), Blend Borders a fixed slider with valid
+    // max 1 (a 0..1 fraction, a percentage here, as Blend With Original).
+    fx(
+        "CC RepeTile",
+        "ec.stylize.ccrepetile",
+        &[
+            pm(1, K::IntSlider, "expandRight", Conv::Plain { valid_max: 20000.0 }),
+            pm(2, K::IntSlider, "expandLeft", Conv::Plain { valid_max: 20000.0 }),
+            pm(3, K::IntSlider, "expandDown", Conv::Plain { valid_max: 20000.0 }),
+            pm(4, K::IntSlider, "expandUp", Conv::Plain { valid_max: 20000.0 }),
+            pm(5, K::Popup, "tiling", Conv::Popup { default: 1, items: REPETILE_TILING }),
+            pm(6, K::FixedSlider, "blendBorders", Conv::Percent { valid_max: 1.0 }),
+        ],
+    ),
+    // Mirror (user files, After Effects 25.5): Reflection Center a point (fraction of the layer
+    // size; the `pard` default 100, 50 at 56 and 68 is percent: the middle of the right edge),
+    // Reflection Angle in degrees.
+    fx("ADBE Mirror", "ec.distort.mirror", &[pm(1, K::Point, "center", Conv::Point), pm(2, K::Angle, "angle", Conv::Angle)]),
     // Gaussian Blur (Legacy) (903).
     fx(
         "ADBE Gaussian Blur",
