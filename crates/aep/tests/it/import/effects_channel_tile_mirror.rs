@@ -275,12 +275,34 @@ fn repetile_imports_expansion_keys_tiling_and_blend() {
     assert_eq!(item(&g, "tiling"), "Unfold");
     near(&g, "blendBorders", 25.0);
 
+    // Item 5, Checker 180 deg, turns every other tile by 180 degrees: EffectCraft's Checker Flip.
     let fx = repetile(vec![(5, 5.0)], vec![]);
     let (p, r) = import_all(&bytes(&fx, &Extra::default()));
+    assert!(losses(&r, LossCategory::Effects, fx.match_name).is_empty(), "{:?}", r.report.losses);
+    assert_eq!(item(&effect_of(&p, "ec.stylize.ccrepetile"), "tiling"), "Checker Flip");
+
+    // Item 9, Rosette, has no counterpart.
+    let fx = repetile(vec![(5, 9.0)], vec![]);
+    let (p, r) = import_all(&bytes(&fx, &Extra::default()));
     let lost = losses(&r, LossCategory::Effects, fx.match_name);
-    assert!(lost.iter().any(|d| d.contains("'Checker 180 deg' has no counterpart")), "{lost:?}");
-    let g = effect_of(&p, "ec.stylize.ccrepetile");
-    assert_eq!(item(&g, "tiling"), "Repeat", "EffectCraft's default kept");
+    assert!(lost.iter().any(|d| d.contains("'Rosette' has no counterpart")), "{lost:?}");
+    assert_eq!(item(&effect_of(&p, "ec.stylize.ccrepetile"), "tiling"), "Repeat", "EffectCraft's default kept");
+}
+
+/// After Effects accepts 20 000 pixels on every side; on the 8 x 8 layer that asks for far more
+/// than EffectCraft grows a layer to, so it is reported (the value is still imported as stored).
+/// The expansions of a user's project on a 1920 x 1080 layer (9 600 left, 960 right) fit.
+#[test]
+fn repetile_reports_an_expansion_past_the_size_limit() {
+    let fx = repetile(vec![(1, 20000.0), (2, 20000.0), (3, 20000.0), (4, 20000.0)], vec![]);
+    let (p, r) = import_all(&bytes(&fx, &Extra::default()));
+    let lost = losses(&r, LossCategory::Effects, fx.match_name);
+    assert_eq!(lost.iter().filter(|d| d.contains("size limit")).count(), 1, "{lost:?}");
+    near(&effect_of(&p, "ec.stylize.ccrepetile"), "expandLeft", 20000.0);
+
+    let fx = repetile(vec![(1, 960.0), (2, 9600.0)], vec![]);
+    let (_, r) = import_all(&bytes(&fx, &Extra { size: Some((1920, 1080)), ..Extra::default() }));
+    assert!(losses(&r, LossCategory::Effects, fx.match_name).is_empty(), "{:?}", r.report.losses);
 }
 
 /// Reflection Center is a fraction of the layer: on a 16 x 8 layer a centre outside it stays

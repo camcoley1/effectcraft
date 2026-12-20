@@ -658,6 +658,8 @@ fn repetile(e: &mut Enc, ctx: &EffectCtx, b: GBuf) -> Option<GBuf> {
     if w < 1.0 || h < 1.0 {
         return Some(b);
     }
+    // stylize2::repetile: the growth keeps to the shared limits.
+    let [l, u, r, d] = effectcraft_effects::grow_within_limits(w, h, [l, u, r, d])?;
     let (nw, nh) = ((w + l + r).round().max(1.0) as u32, (h + u + d).round().max(1.0) as u32);
     if !e.g.fits(nw, nh) {
         return None;

@@ -435,6 +435,20 @@ pub fn grow_sides(lo: [f64; 2], hi: [f64; 2], width: u32, height: u32) -> Option
     sides.iter().any(|&v| v != 0).then_some(sides)
 }
 
+/// `sides` (left, top, right, bottom, in pixels) to grow a `w` × `h` buffer by, as they are when
+/// the grown buffer stays within [`MAX_GROWN_SIDE`] and the [`pixel_budget`], else cut by one
+/// factor as [`grow_sides`] cuts them. `None` when nothing may grow. Shared with the GPU path and
+/// the .aep importer, which reports a stored growth that is cut.
+pub fn grow_within_limits(w: f64, h: f64, sides: [f64; 4]) -> Option<[f64; 4]> {
+    let [l, t, r, b] = sides;
+    let (gw, gh) = (w + l + r, h + t + b);
+    if gw <= MAX_GROWN_SIDE && gh <= MAX_GROWN_SIDE && gw * gh <= pixel_budget(w, h) {
+        return Some(sides);
+    }
+    let size = |v: f64| v.ceil().clamp(0.0, f64::from(u32::MAX)) as u32;
+    grow_sides([-l, -t], [w + r, h + b], size(w), size(h)).map(|s| s.map(f64::from))
+}
+
 /// The pixel box (min, max) enclosing the four points of a quad.
 pub fn quad_bounds(q: &[[f64; 2]; 4]) -> ([f64; 2], [f64; 2]) {
     let f = |i: usize, init: f64, g: fn(f64, f64) -> f64| q.iter().fold(init, |a, p| g(a, p[i]));
@@ -1425,6 +1439,18 @@ mod tests {
         let q = [[50.0, 30.0]; 4];
         let (lo, hi) = quad_bounds(&q);
         assert_eq!(grow_sides(lo, hi, 20, 10), Some([0, 0, 30, 20]));
+    }
+
+    /// CC RepeTile's expansions from a project (up to 20 000 a side): within the limits they are
+    /// kept as asked, past them an 8 × 8 layer still grows, in the same ratio, within the side cap
+    /// and the pixel budget (the full request is about 1.6 G pixels).
+    #[test]
+    fn grow_within_limits_keeps_small_growth_and_bounds_a_huge_one() {
+        assert_eq!(grow_within_limits(1920.0, 1080.0, [9600.0, 0.0, 960.0, 0.0]), Some([9600.0, 0.0, 960.0, 0.0]));
+        let s = grow_within_limits(8.0, 8.0, [20000.0; 4]).expect("still grows");
+        let (gw, gh) = (8.0 + s[0] + s[2], 8.0 + s[1] + s[3]);
+        assert!(s.iter().all(|v| *v > 100.0) && gw <= MAX_GROWN_SIDE && gh <= MAX_GROWN_SIDE && gw * gh <= pixel_budget(8.0, 8.0), "{s:?}");
+        assert!((s[0] - s[2]).abs() <= 1.0 && (s[1] - s[3]).abs() <= 1.0, "one factor for every side: {s:?}");
     }
 
     /// #2261: a 20 × 20 layer with Fast Radial Blur's Center far away grows to at most 16 Mpx;

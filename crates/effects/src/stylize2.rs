@@ -393,6 +393,9 @@ fn repetile(ctx: &EffectCtx, b: Buf) -> Buf {
     if w < 1.0 || h < 1.0 {
         return b;
     }
+    // A project can ask for 20 000 pixels on every side of a tiny layer: the grown buffer keeps
+    // to the limits every growing effect shares, each side cut by one factor.
+    let Some([l, u, r, d]) = crate::grow_within_limits(w, h, [l, u, r, d]) else { return b };
     // Blend Borders: within this share of the layer's size either side of a tile border the
     // two edge pixels cross-fade, so both sides of the border meet on the same colour.
     let blend = (ctx.params.f("blendBorders") / 100.0).clamp(0.0, 1.0);

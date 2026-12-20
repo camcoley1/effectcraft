@@ -162,6 +162,9 @@ pub(crate) fn import_effects<'f, 'a>(
                 import_param(&fx, map, p, cx, &shown, ParamOut { group: &mut group, refs: &mut *refs, col: &mut *col });
             }
         }
+        if map.effect == "ec.stylize.ccrepetile" {
+            report_repetile_cut(&group, size, &lost(), col);
+        }
         // Channel selection is static, as in After Effects (which can't animate it either): a
         // key or an expression there can't come from After Effects; defensively, the first
         // value is kept and the rest reported.
@@ -173,6 +176,32 @@ pub(crate) fn import_effects<'f, 'a>(
         }
         col.imported.effects = col.imported.effects.saturating_add(1);
         target.children.push(Node::Group(group));
+    }
+}
+
+/// CC RepeTile: After Effects accepts 20 000 pixels a side, EffectCraft keeps the grown layer within
+/// the limits every growing effect shares (`grow_within_limits`, cutting every side by one
+/// factor), so an expansion past them renders smaller; reported with the largest value of each
+/// side (its value or any key).
+fn report_repetile_cut(group: &PropGroup, size: [f64; 2], here: &str, col: &mut Collector) {
+    let side = |id: &str| {
+        group.prop(id).map_or(0.0, |p| {
+            p.keys
+                .iter()
+                .map(|k| &k.value)
+                .chain(std::iter::once(&p.value))
+                .filter_map(|v| if let Value::Scalar(x) = v { Some(*x) } else { None })
+                .fold(0.0, f64::max)
+        })
+    };
+    let want = ["expandLeft", "expandUp", "expandRight", "expandDown"].map(side);
+    if effectcraft_effects::grow_within_limits(size[0], size[1], want) != Some(want) {
+        col.lose_with(LossCategory::Effects, || {
+            format!(
+                "{here}: its expansion (left {}, up {}, right {}, down {} pixels on a {} x {} layer) is past EffectCraft's size limit for a grown layer, rendered smaller",
+                want[0], want[1], want[2], want[3], size[0], size[1]
+            )
+        });
     }
 }
 

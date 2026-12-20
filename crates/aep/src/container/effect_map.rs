@@ -1152,7 +1152,8 @@ pub const EFFECTS: &[EffectMap] = &[
     ),
     // CC RepeTile (user files, After Effects 25.5): Expand Right / Left / Down / Up are integer
     // sliders in pixels (valid max 20 000, default 0), Tiling a popup of 17 items with one separator
-    // (`pard` 62 holds 1, taken as the fresh default: H), Blend Borders a fixed slider with valid
+    // (`pard` 62 holds 1, taken as the fresh default: H; Checker 180 deg is EffectCraft's Checker
+    // Flip through `popup_alias`), Blend Borders a fixed slider with valid
     // max 1 (a 0..1 fraction, a percentage here, as Blend With Original).
     fx(
         "CC RepeTile",
@@ -1323,7 +1324,8 @@ pub(crate) fn popup_keys_match(a: &str, b: &str) -> bool {
 /// project saved by an After Effects set to another UI language never matches them by name and
 /// the parameter falls back to its default (observed on a real "Niveaux" project, French After
 /// Effects 2026 26.0.0x67: Levels' Channel and Clip to Output Black / White). Add an entry only
-/// from a confirmed After Effects label, never a guess at a whole menu's translation.
+/// from a confirmed After Effects label, never a guess at a whole menu's translation. An English
+/// item that EffectCraft has under another name, for the same result, is listed here too.
 pub fn popup_alias(key: &str) -> Option<&'static str> {
     Some(match key {
         // French: Levels' Channel popup (`ADBE Easy Levels2-0001`). "Alpha" is the same word in
@@ -1336,6 +1338,9 @@ pub fn popup_alias(key: &str) -> Option<&'static str> {
         "activé" => "on",
         "désactivé" => "off",
         "désactivé pour la couleur 32 bpc" => "off for 32 bpc color",
+        // Not a translation: CC RepeTile's Checker 180 deg turns every other tile of the checker
+        // by 180 degrees, which is EffectCraft's Checker Flip (both axes flipped on those tiles).
+        "checker 180 deg" => "checker flip",
         _ => return None,
     })
 }
