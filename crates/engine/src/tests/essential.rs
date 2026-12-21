@@ -775,3 +775,314 @@ fn duplicating_a_comp_keeps_its_instances_overrides() {
     let px = center(&s, copy);
     assert!(px[2] > 0.99 && px[0] < 0.01, "the copy's instance stays blue: {px:?}");
 }
+
+/// A template whose comp uses a still and a two-frame image sequence, exported from files in
+/// `dir/src` to `dir/T.ectemplate`. Returns its path, its entries and the two footage items' ids.
+fn template_with_media(dir: &std::path::Path) -> (std::path::PathBuf, Vec<(String, Vec<u8>)>, [u64; 2]) {
+    let (mut s, card, _, _) = card();
+    let src = dir.join("src");
+    std::fs::create_dir_all(&src).unwrap();
+    let file = |n: &str, data: &[u8]| {
+        std::fs::write(src.join(n), data).unwrap();
+        src.join(n).to_string_lossy().into_owned()
+    };
+    let (still, f1, f2) = (file("still.png", b"still"), file("f_0001.png", b"frame one"), file("f_0002.png", b"frame two"));
+    let foot = |path: &str, kind, sequence: Vec<String>| effectcraft_project::Footage {
+        path: path.into(),
+        kind,
+        width: 16,
+        height: 16,
+        has_video: true,
+        sequence,
+        ..Default::default()
+    };
+    let (a, b) = s
+        .edit("x", None, |proj, _| {
+            let a = proj.add_item(
+                "still.png",
+                Default::default(),
+                None,
+                effectcraft_project::ItemKind::Footage(foot(&still, effectcraft_project::FootageKind::Still, vec![])),
+            );
+            let b = proj.add_item(
+                "f",
+                Default::default(),
+                None,
+                effectcraft_project::ItemKind::Footage(foot(&f1, effectcraft_project::FootageKind::Sequence, vec![f1.clone(), f2.clone()])),
+            );
+            Ok((a, b))
+        })
+        .unwrap();
+    for item in [a, b] {
+        s.execute("layer.addItem", json!({"comp": card.0, "item": item.0})).unwrap();
+    }
+    let path = dir.join("T.ectemplate");
+    s.execute("essential.exportTemplate", json!({"comp": card.0, "path": path.to_string_lossy()})).unwrap();
+    let entries = effectcraft_lottie::zip::read_stored(&std::fs::read(&path).unwrap());
+    (path, entries, [a.0, b.0])
+}
+
+/// Every file and link below `d` (links not followed), relative and `/`-separated, sorted.
+fn files_below(d: &std::path::Path) -> Vec<String> {
+    fn walk(root: &std::path::Path, d: &std::path::Path, out: &mut Vec<String>) {
+        for e in std::fs::read_dir(d).unwrap().map(|e| e.unwrap().path()) {
+            if std::fs::symlink_metadata(&e).unwrap().is_dir() {
+                walk(root, &e, out);
+            } else {
+                out.push(e.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    let mut out = vec![];
+    walk(d, d, &mut out);
+    out.sort();
+    out
+}
+
+/// What a failed import must leave as it was: the project, the undo history and the selection.
+fn import_state(s: &Session) -> (String, Vec<String>, Vec<ItemId>, Option<ItemId>) {
+    (s.project.to_json(), s.history.undo.iter().map(|(l, _)| l.clone()).collect(), s.state.project_selection.clone(), s.active_comp_id())
+}
+
+/// A session with a comp open, an undo step and a selection, to import into.
+fn import_target() -> Session {
+    let mut s = Session::default();
+    s.execute("comp.new", json!({"name": "Show", "width": 64, "height": 64, "frameRate": 30, "duration": 2})).unwrap();
+    s.execute("layer.newSolid", json!({"name": "Back", "color": "#00ff00"})).unwrap();
+    s
+}
+
+/// Import `path` into `s` and check that it failed and changed nothing (no project change, no
+/// file next to the template); returns the error.
+fn import_fails_cleanly(s: &mut Session, path: &std::path::Path) -> String {
+    let dir = path.parent().unwrap();
+    let (files, state) = (files_below(dir), import_state(s));
+    let e = s.execute("essential.importTemplate", json!({"path": path.to_string_lossy()})).unwrap_err().to_string();
+    assert_eq!(files_below(dir), files, "{e}");
+    assert!(import_state(s) == state, "the project, history or selection changed: {e}");
+    e
+}
+
+fn rewrite(path: &std::path::Path, entries: &[(String, Vec<u8>)]) {
+    std::fs::write(path, effectcraft_lottie::zip::try_store(entries).unwrap()).unwrap();
+}
+
+/// Replace every occurrence of `from` in `bytes` by `to` (as long), returning how many.
+fn patch(bytes: &mut [u8], from: &[u8], to: &[u8]) -> usize {
+    assert_eq!(from.len(), to.len());
+    let at: Vec<usize> = bytes.windows(from.len()).enumerate().filter_map(|(i, w)| (w == from).then_some(i)).collect();
+    for i in &at {
+        bytes[*i..*i + to.len()].copy_from_slice(to);
+    }
+    at.len()
+}
+
+/// Set the uncompressed size `name` declares, in its central and local headers.
+fn declare_size(zip: &mut [u8], name: &str, size: u32) {
+    let mut n = 0;
+    for i in 0..zip.len().saturating_sub(46 + name.len()) {
+        let (central, local) = (
+            zip[i..].starts_with(b"PK\x01\x02") && &zip[i + 46..i + 46 + name.len()] == name.as_bytes(),
+            zip[i..].starts_with(b"PK\x03\x04") && &zip[i + 30..i + 30 + name.len()] == name.as_bytes(),
+        );
+        if central {
+            zip[i + 24..i + 28].copy_from_slice(&size.to_le_bytes());
+            n += 1;
+        } else if local {
+            zip[i + 22..i + 26].copy_from_slice(&size.to_le_bytes());
+            n += 1;
+        }
+    }
+    assert_eq!(n, 2, "{name}");
+}
+
+/// A template with media imports as it always did: its media in `<stem> Media/<item>/<file>`
+/// next to it, the footage pointing there, and nothing else written. Undo keeps the files.
+#[test]
+fn template_media_imports_into_a_media_folder_next_to_it() {
+    let dir = out_dir("ectemplate-media");
+    let (path, _, [still, seq]) = template_with_media(&dir);
+    let mut t = import_target();
+    let r = t.execute("essential.importTemplate", json!({"path": path.to_string_lossy()})).unwrap();
+    assert!(r["layer"].is_u64());
+    let media = dir.join("T Media");
+    let paths: Vec<(String, Vec<String>)> = t
+        .project
+        .items
+        .values()
+        .filter_map(|i| if let effectcraft_project::ItemKind::Footage(f) = &i.kind { Some((f.path.clone(), f.sequence.clone())) } else { None })
+        .collect();
+    let at = |item: u64, file: &str| media.join(item.to_string()).join(file).to_string_lossy().into_owned();
+    assert!(paths.contains(&(at(still, "still.png"), vec![])), "{paths:?}");
+    assert!(paths.contains(&(at(seq, "f_0001.png"), vec![at(seq, "f_0001.png"), at(seq, "f_0002.png")])), "{paths:?}");
+    assert_eq!(std::fs::read(at(seq, "f_0002.png")).unwrap(), b"frame two");
+    let mut expected = vec![format!("{still}/still.png"), format!("{seq}/f_0001.png"), format!("{seq}/f_0002.png")];
+    expected.sort();
+    assert_eq!(files_below(&media), expected);
+    let mut all = files_below(&dir);
+    all.retain(|f| !f.starts_with("src/") && !f.starts_with("T Media/"));
+    assert_eq!(all, ["T.ectemplate"], "nothing else is written");
+    // Undo takes the items out of the project and leaves the files on disk, as before.
+    while t.project.items.values().any(|i| i.name == "T" || i.name == "Card") {
+        assert!(t.undo());
+    }
+    assert_eq!(files_below(&media), expected);
+}
+
+/// An existing media folder, or a file in it, is never written to: the import's media goes to
+/// the next free `<stem> Media (n)`.
+#[test]
+fn template_import_never_writes_into_an_existing_media_folder() {
+    let dir = out_dir("ectemplate-existing");
+    let (path, _, [still, _]) = template_with_media(&dir);
+    let old = dir.join("T Media").join(still.to_string());
+    std::fs::create_dir_all(&old).unwrap();
+    std::fs::write(old.join("still.png"), b"mine").unwrap();
+    let mut t = import_target();
+    for n in [2, 3] {
+        t.execute("essential.importTemplate", json!({"path": path.to_string_lossy(), "addToComp": false})).unwrap();
+        let folder = dir.join(format!("T Media ({n})"));
+        assert_eq!(std::fs::read(folder.join(still.to_string()).join("still.png")).unwrap(), b"still");
+        let want = folder.join(still.to_string()).join("still.png").to_string_lossy().into_owned();
+        assert!(t.project.items.values().any(|i| matches!(&i.kind, effectcraft_project::ItemKind::Footage(f) if f.path == want)), "{want}");
+    }
+    assert_eq!(std::fs::read(old.join("still.png")).unwrap(), b"mine");
+    assert_eq!(files_below(&dir.join("T Media")), [format!("{still}/still.png")]);
+}
+
+/// A link where the media folder would go is not followed: nothing is written where it points.
+#[cfg(unix)]
+#[test]
+fn template_import_does_not_follow_a_linked_media_folder() {
+    let dir = out_dir("ectemplate-link");
+    let outside = out_dir("ectemplate-link-target");
+    let (path, _, _) = template_with_media(&dir);
+    std::os::unix::fs::symlink(&outside, dir.join("T Media")).unwrap();
+    let mut t = import_target();
+    t.execute("essential.importTemplate", json!({"path": path.to_string_lossy()})).unwrap();
+    assert!(files_below(&outside).is_empty(), "written through the link: {:?}", files_below(&outside));
+    assert_eq!(files_below(&dir.join("T Media (2)")).len(), 3);
+}
+
+/// A template with more entries than the limit is refused before its entries are read.
+#[test]
+fn template_import_refuses_too_many_entries() {
+    let dir = out_dir("ectemplate-entries");
+    let (path, mut entries, _) = template_with_media(&dir);
+    let limit = crate::commands::essential::TEMPLATE_MAX_ENTRIES;
+    let more = limit as usize + 1 - entries.len();
+    entries.extend((0..more).map(|i| (format!("x/{i}"), vec![])));
+    // More than the 65 535 entries the legacy writer can hold: a ZIP64 archive.
+    let mut w = craft_zip::Writer::new();
+    for (name, data) in &entries {
+        w.add(name, data, craft_zip::Compression::Stored).unwrap();
+    }
+    std::fs::write(&path, w.finish().unwrap()).unwrap();
+    let e = import_fails_cleanly(&mut import_target(), &path);
+    assert!(e.contains(&limit.to_string()), "{e}");
+}
+
+/// A small template that unpacks to a huge size is refused: an entry that declares more than the
+/// limits before anything is unpacked, and one that unpacks to more than it declares while it is.
+#[test]
+fn template_import_refuses_an_archive_that_unpacks_past_the_limits() {
+    let dir = out_dir("ectemplate-bomb");
+    let (path, entries, [still, _]) = template_with_media(&dir);
+    let big = format!("media/{still}/big.bin");
+    let zeros = vec![0u8; 8 << 20];
+    let mut w = craft_zip::Writer::new();
+    for (name, data) in &entries {
+        w.add(name, data, craft_zip::Compression::Stored).unwrap();
+    }
+    w.add(&big, &zeros, craft_zip::Compression::Deflated).unwrap();
+    let small = w.finish().unwrap();
+    assert!(small.len() < 1 << 20, "{}", small.len());
+    for declared in [u32::MAX, 1000] {
+        let mut zip = small.clone();
+        declare_size(&mut zip, &big, declared);
+        std::fs::write(&path, &zip).unwrap();
+        let e = import_fails_cleanly(&mut import_target(), &path);
+        assert!(e.contains("big.bin"), "{e}");
+    }
+}
+
+/// Two entries with one name, or names that differ only by letter case (one file on macOS and
+/// Windows), refuse the template.
+#[test]
+fn template_import_refuses_entries_that_name_one_file() {
+    let dir = out_dir("ectemplate-duplicates");
+    let (path, entries, [still, _]) = template_with_media(&dir);
+    let mut upper = entries.clone();
+    upper.push((format!("media/{still}/STILL.png"), b"other".to_vec()));
+    rewrite(&path, &upper);
+    let e = import_fails_cleanly(&mut import_target(), &path);
+    assert!(e.contains("STILL.png"), "{e}");
+
+    let mut twice = entries.clone();
+    twice.push((format!("media/{still}/still.pnX"), b"other".to_vec()));
+    let mut zip = effectcraft_lottie::zip::try_store(&twice).unwrap();
+    assert_eq!(patch(&mut zip, b"still.pnX", b"still.png"), 2);
+    std::fs::write(&path, &zip).unwrap();
+    import_fails_cleanly(&mut import_target(), &path);
+}
+
+/// A step after the project edit that fails (here adding the template's comp as a layer, which
+/// the manifest names wrongly) undoes the whole import: the project, its undo history and the
+/// selection are as they were, and the published media folder is gone.
+#[test]
+fn template_import_that_fails_after_the_edit_leaves_nothing() {
+    let dir = out_dir("ectemplate-rollback");
+    let (path, mut entries, _) = template_with_media(&dir);
+    let manifest = entries.iter_mut().find(|(n, _)| n == "manifest.json").unwrap();
+    let mut m: Value = serde_json::from_slice(&manifest.1).unwrap();
+    m["comp"] = json!(999_999);
+    manifest.1 = serde_json::to_vec(&m).unwrap();
+    rewrite(&path, &entries);
+    let e = import_fails_cleanly(&mut import_target(), &path);
+    assert!(e.contains("removed"), "{e}");
+}
+
+/// A template file over the read limit is refused from its length, before it is read.
+#[test]
+fn template_import_refuses_a_file_over_the_read_limit() {
+    let dir = out_dir("ectemplate-huge");
+    let (path, _, _) = template_with_media(&dir);
+    std::fs::OpenOptions::new().write(true).open(&path).unwrap().set_len(crate::commands::essential::TEMPLATE_MAX_FILE + 1).unwrap();
+    let e = import_fails_cleanly(&mut import_target(), &path);
+    assert!(e.contains("2 GiB"), "{e}");
+    std::fs::remove_file(&path).unwrap();
+}
+
+/// A write that fails halfway through the media fails the import: nothing is left next to the
+/// template and the project is unchanged.
+#[test]
+fn template_import_with_a_failing_write_leaves_nothing() {
+    struct FailSecond;
+    impl crate::Services for FailSecond {
+        fn read_file(&self, path: &str) -> std::io::Result<Vec<u8>> {
+            crate::FsServices.read_file(path)
+        }
+        fn write_file(&self, path: &str, data: &[u8]) -> std::io::Result<()> {
+            crate::FsServices.write_file(path, data)
+        }
+        fn publish_folder(&self, parent: &str, name: &str, files: &[(&str, &[u8])]) -> std::io::Result<String> {
+            let mut n = 0;
+            let mut write = |f: &mut std::fs::File, data: &[u8]| {
+                n += 1;
+                if n == 2 {
+                    use std::io::Write;
+                    f.write_all(&data[..data.len() / 2])?;
+                    return Err(std::io::Error::other("no space left on device"));
+                }
+                crate::folder_publish::write_all_synced(f, data)
+            };
+            crate::folder_publish::publish_with(std::path::Path::new(parent), name, files, &mut write, &mut |_| {}).map(|p| p.to_string_lossy().into_owned())
+        }
+    }
+    let dir = out_dir("ectemplate-failing-write");
+    let (path, _, _) = template_with_media(&dir);
+    let mut t = import_target();
+    t.services = std::sync::Arc::new(FailSecond);
+    let e = import_fails_cleanly(&mut t, &path);
+    assert!(e.contains("no space left on device"), "{e}");
+}

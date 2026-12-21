@@ -829,6 +829,12 @@ impl Services for ConfinedServices {
     fn store_file(&self, path: &str, data: &[u8]) -> std::io::Result<()> {
         self.inner.store_file(path, data)
     }
+    fn publish_folder(&self, parent: &str, name: &str, files: &[(&str, &[u8])]) -> std::io::Result<String> {
+        self.inner.publish_folder(parent, name, files)
+    }
+    fn remove_published_folder(&self, folder: &str, files: &[&str]) -> std::io::Result<()> {
+        self.inner.remove_published_folder(folder, files)
+    }
     fn list_dir(&self, dir: &str) -> Vec<String> {
         if self.inside(dir) { self.inner.list_dir(dir) } else { vec![] }
     }

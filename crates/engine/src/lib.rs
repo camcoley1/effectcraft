@@ -90,6 +90,8 @@ pub use system::sysinfo;
 mod doc_state;
 mod error;
 mod event;
+#[cfg(not(target_arch = "wasm32"))]
+mod folder_publish;
 mod fonts;
 mod services;
 mod session;
