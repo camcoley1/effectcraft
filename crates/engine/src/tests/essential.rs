@@ -1002,7 +1002,7 @@ fn template_import_refuses_an_archive_that_unpacks_past_the_limits() {
         declare_size(&mut zip, &big, declared);
         std::fs::write(&path, &zip).unwrap();
         let e = import_fails_cleanly(&mut import_target(), &path);
-        assert!(e.contains("big.bin"), "{e}");
+        assert!(e.contains("template entry `") && e.contains("big.bin"), "{e}");
     }
 }
 

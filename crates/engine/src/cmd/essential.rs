@@ -942,6 +942,7 @@ pub(crate) fn template_entries(bytes: &[u8], limits: TemplateLimits) -> std::res
         Z::BudgetSpent { name, limit } => {
             format!("the template unpacks to more than the {} limit for all its entries together (at `{name}`)", size_text(limit))
         }
+        Z::Entry { name, msg } => format!("template entry `{name}` cannot be read: {msg}"),
         e => format!("not an EffectCraft template ({e})"),
     };
     let mut archive = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: limits.entries, max_total_bytes: limits.total }).map_err(zip_error)?;
