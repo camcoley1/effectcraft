@@ -345,3 +345,35 @@ fn mirror_center_is_a_fraction_of_a_non_square_layer() {
     pt(&g, "center", [16.0, 4.0]);
     near(&g, "angle", 30.0);
 }
+
+/// No expansion leaves the layer as both renderers draw it, even a layer past the size limit
+/// (20 000 x 8): no loss.
+#[test]
+fn repetile_without_expansion_on_an_oversized_layer_is_no_loss() {
+    let fx = repetile(vec![(5, 4.0)], vec![]);
+    let (_, r) = import_all(&bytes(&fx, &Extra { size: Some((20000, 8)), ..Extra::default() }));
+    assert!(losses(&r, LossCategory::Effects, fx.match_name).is_empty(), "{:?}", r.report.losses);
+}
+
+/// An expression on an expansion decides it only while rendering: a note in the limitations (it
+/// does not block an import), not a loss.
+#[test]
+fn repetile_expansion_expression_is_noted_not_lost() {
+    let fx = repetile(vec![], vec![]);
+    let bytes = bytes_with_effect(fx.match_name, |t| {
+        let mut s = sspc(&fx, t);
+        for part in kids(&mut s).iter_mut().filter(|c| c.is_list(b"tdgp")) {
+            let mut r = record(t, 0.0);
+            kids(&mut r).push(Chunk::data(*b"Utf8", b"20000".to_vec()));
+            let values = kids(part);
+            values.push(tdmn("CC RepeTile-0002"));
+            values.push(r);
+        }
+        s
+    });
+    let (p, r) = import_all(&bytes);
+    let g = effect_of(&p, "ec.stylize.ccrepetile");
+    assert!(g.prop("expandLeft").is_some_and(|p| p.has_expression()), "the expression is imported");
+    assert!(losses(&r, LossCategory::Effects, fx.match_name).is_empty(), "{:?}", r.report.losses);
+    assert!(r.report.limitations.iter().any(|l| l.contains("(CC RepeTile)") && l.contains("expression")), "{:?}", r.report.limitations);
+}

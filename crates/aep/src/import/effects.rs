@@ -189,6 +189,16 @@ pub(crate) fn import_effects<'f, 'a>(
 fn report_repetile_cut(group: &PropGroup, size: [f64; 2], here: &str, col: &mut Collector) {
     const STEPS: i64 = 16;
     let props = ["expandLeft", "expandUp", "expandRight", "expandDown"].map(|id| group.prop(id));
+    // The renderers leave a layer smaller than a pixel as it is.
+    if size[0] < 1.0 || size[1] < 1.0 {
+        return;
+    }
+    // An expression decides the value only while rendering: noted, not a loss (nothing is dropped).
+    if props.iter().flatten().any(|p| p.has_expression()) {
+        col.note(|| {
+            format!("{here}: an expression sets its expansion, so whether it stays within EffectCraft's size limit for a grown layer is not checked on import")
+        });
+    }
     let mut times: Vec<i64> = props.iter().flatten().flat_map(|p| p.keys.iter().map(|k| k.time.0)).collect();
     times.sort_unstable();
     times.dedup();
@@ -209,9 +219,10 @@ fn report_repetile_cut(group: &PropGroup, size: [f64; 2], here: &str, col: &mut 
             _ => 0.0,
         })
     };
-    let Some((t, want)) =
-        samples.into_iter().map(|t| (t, at(t))).find(|(_, want)| effectcraft_effects::grow_within_limits(size[0], size[1], *want) != Some(*want))
-    else {
+    let Some((t, want)) = samples.into_iter().map(|t| (t, at(t))).find(|(_, want)| {
+        // No expansion leaves the layer as it is in both renderers, even one past the limit.
+        want.iter().sum::<f64>() >= 0.5 && effectcraft_effects::grow_within_limits(size[0], size[1], *want) != Some(*want)
+    }) else {
         return;
     };
     let when = if times.is_empty() { String::new() } else { format!(" at {:.3} s (layer time)", t as f64 / effectcraft_time::TICKS_PER_SECOND as f64) };

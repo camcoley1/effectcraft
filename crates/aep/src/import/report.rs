@@ -216,7 +216,9 @@ pub struct ImportReport {
     /// loss.
     #[serde(default)]
     pub missing_fonts: Vec<String>,
-    /// What the file reader cannot see at all, so it can be neither imported nor counted.
+    /// What the file reader cannot see at all, so it can be neither imported nor counted, then
+    /// notes on this file that are not losses (what the import cannot check, such as a value an
+    /// expression decides while rendering).
     pub limitations: Vec<String>,
     /// The After Effects version the file is written for and the one that wrote it.
     #[serde(default)]
@@ -320,7 +322,14 @@ pub(crate) struct Collector {
     /// The properties and popup items the placeholders of this import hold so far (at most
     /// `placeholder::MAX_COST`).
     pub placeholder_cost: usize,
+    /// Notes on this file that are not losses (nothing was dropped, but the import cannot tell
+    /// everything): added to [`ImportReport::limitations`], so they do not block an import. At most
+    /// [`MAX_NOTES`].
+    notes: Vec<String>,
 }
+
+/// How many notes ([`Collector::note`]) one import keeps.
+const MAX_NOTES: usize = 100;
 
 /// How many different unmapped effects get a line of their own (a file names at most this many).
 const MAX_UNMAPPED_EFFECTS: usize = 100;
@@ -335,6 +344,16 @@ impl Collector {
     /// [`MAX_DETAILS`] lines (for a detail that needs `format!`).
     pub fn lose_with(&mut self, category: LossCategory, detail: impl FnOnce() -> String) {
         Loss::record(&mut self.losses, category, detail);
+    }
+
+    /// Records a note that is not a loss (see `notes`); the same note is kept once.
+    pub fn note(&mut self, note: impl FnOnce() -> String) {
+        if self.notes.len() < MAX_NOTES {
+            let note = note();
+            if !self.notes.contains(&note) {
+                self.notes.push(note);
+            }
+        }
     }
 
     /// Records one instance of an effect with no counterpart. The loss is counted now; its line is
@@ -371,7 +390,8 @@ impl Collector {
             });
             loss.details.splice(0..0, lines);
         }
-        let limitations: Vec<String> = LIMITATIONS.iter().map(|s| (*s).to_string()).collect();
+        let mut limitations: Vec<String> = LIMITATIONS.iter().map(|s| (*s).to_string()).collect();
+        limitations.append(&mut self.notes);
         ImportReport {
             imported: self.imported,
             losses: self.losses.into_values().collect(),

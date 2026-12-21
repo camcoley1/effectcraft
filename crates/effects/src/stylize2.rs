@@ -393,9 +393,11 @@ fn repetile(ctx: &EffectCtx, b: Buf) -> Buf {
     if w < 1.0 || h < 1.0 {
         return b;
     }
-    // A project can ask for 20 000 pixels on every side of a tiny layer: the grown buffer keeps
-    // to the limits every growing effect shares, each side cut by one factor.
-    let Some([l, u, r, d]) = crate::grow_within_limits(w, h, [l, u, r, d]) else { return b };
+    // A project can ask for 20 000 pixels on every side of a tiny layer: the grown layer keeps to
+    // the limits every growing effect shares, each side cut by one factor. Decided in layer pixels,
+    // before the buffer's scale, so a preview at any resolution is cut as the full render is.
+    let Some(sides) = crate::grow_within_limits(ctx.layer_size[0], ctx.layer_size[1], [l, u, r, d].map(|v| v / s)) else { return b };
+    let [l, u, r, d] = sides.map(|v| v * s);
     // Blend Borders: within this share of the layer's size either side of a tile border the
     // two edge pixels cross-fade, so both sides of the border meet on the same colour.
     let blend = (ctx.params.f("blendBorders") / 100.0).clamp(0.0, 1.0);
@@ -806,6 +808,27 @@ mod tests {
             }
         }
         img
+    }
+
+    /// An expansion past the size limit is cut in layer pixels: a half-resolution preview covers
+    /// the same part of the layer's space as the full render (8 x 8 layer, 20 000 left and 10 000
+    /// right, which only the full render would otherwise cut).
+    #[test]
+    fn repetile_cut_is_the_same_at_every_resolution() {
+        let s = crate::find("ec.stylize.ccrepetile").unwrap();
+        let mut params = Params { values: s.params.iter().map(|p| (p.id.to_string(), p.default.clone())).collect() };
+        params.values.insert("expandLeft".into(), num(20000.0));
+        params.values.insert("expandRight".into(), num(10000.0));
+        let ctx = EffectCtx { params: &params, time: 0.0, layer_size: [8.0, 8.0], seed: 1, adjustment: false, env: Default::default() };
+        // The layer's extent in layer pixels: (left edge, width).
+        let extent = |scale: f64| {
+            let side = (8.0 * scale) as u32;
+            let out = crate::apply(s, &ctx, Buf { img: ramp(side, side), offset: [0.0, 0.0], scale });
+            (-out.offset[0] / scale, f64::from(out.img.width) / scale)
+        };
+        let (full, half) = (extent(1.0), extent(0.5));
+        assert!(full.1 <= 16384.0 && full.1 > 8.0, "{full:?}");
+        assert!((full.0 - half.0).abs() <= 2.0 && (full.1 - half.1).abs() <= 2.0, "full {full:?}, half {half:?}");
     }
 
     #[test]
