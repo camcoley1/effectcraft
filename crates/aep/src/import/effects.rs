@@ -181,28 +181,46 @@ pub(crate) fn import_effects<'f, 'a>(
 
 /// CC RepeTile: After Effects accepts 20 000 pixels a side, EffectCraft keeps the grown layer within
 /// the limits every growing effect shares (`grow_within_limits`, cutting every side by one
-/// factor), so an expansion past them renders smaller; reported with the largest value of each
-/// side (its value or any key).
+/// factor), so an expansion past them renders smaller. The four sides are evaluated together, as
+/// the effect sees them: at every key time of any side and at 16 points between consecutive key
+/// times (keyed sides that move in opposite directions never all peak at once, so their separate
+/// maxima would report a size that never renders). The first time the grown layer is cut is
+/// reported; an excursion that falls only between the sampled points is not.
 fn report_repetile_cut(group: &PropGroup, size: [f64; 2], here: &str, col: &mut Collector) {
-    let side = |id: &str| {
-        group.prop(id).map_or(0.0, |p| {
-            p.keys
-                .iter()
-                .map(|k| &k.value)
-                .chain(std::iter::once(&p.value))
-                .filter_map(|v| if let Value::Scalar(x) = v { Some(*x) } else { None })
-                .fold(0.0, f64::max)
+    const STEPS: i64 = 16;
+    let props = ["expandLeft", "expandUp", "expandRight", "expandDown"].map(|id| group.prop(id));
+    let mut times: Vec<i64> = props.iter().flatten().flat_map(|p| p.keys.iter().map(|k| k.time.0)).collect();
+    times.sort_unstable();
+    times.dedup();
+    let mut samples: Vec<i64> = Vec::new();
+    for (i, &t) in times.iter().enumerate() {
+        samples.push(t);
+        if let Some(&next) = times.get(i + 1) {
+            let span = next.saturating_sub(t);
+            samples.extend((1..STEPS).map(|k| t.saturating_add(span / STEPS * k)));
+        }
+    }
+    if samples.is_empty() {
+        samples.push(0);
+    }
+    let at = |t: i64| {
+        props.map(|p| match p.map(|p| p.value_at(effectcraft_time::Tick(t))) {
+            Some(Value::Scalar(x)) if x.is_finite() => x.max(0.0),
+            _ => 0.0,
         })
     };
-    let want = ["expandLeft", "expandUp", "expandRight", "expandDown"].map(side);
-    if effectcraft_effects::grow_within_limits(size[0], size[1], want) != Some(want) {
-        col.lose_with(LossCategory::Effects, || {
-            format!(
-                "{here}: its expansion (left {}, up {}, right {}, down {} pixels on a {} x {} layer) is past EffectCraft's size limit for a grown layer, rendered smaller",
-                want[0], want[1], want[2], want[3], size[0], size[1]
-            )
-        });
-    }
+    let Some((t, want)) =
+        samples.into_iter().map(|t| (t, at(t))).find(|(_, want)| effectcraft_effects::grow_within_limits(size[0], size[1], *want) != Some(*want))
+    else {
+        return;
+    };
+    let when = if times.is_empty() { String::new() } else { format!(" at {:.3} s (layer time)", t as f64 / effectcraft_time::TICKS_PER_SECOND as f64) };
+    col.lose_with(LossCategory::Effects, || {
+        format!(
+            "{here}: its expansion{when} (left {}, up {}, right {}, down {} pixels on a {} x {} layer) is past EffectCraft's size limit for a grown layer, rendered smaller",
+            want[0], want[1], want[2], want[3], size[0], size[1]
+        )
+    });
 }
 
 /// Apply Color LUT: the decoded LUT as the effect's inline `.cube` text (none set: the effect stays

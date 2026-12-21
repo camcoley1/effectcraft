@@ -436,17 +436,40 @@ pub fn grow_sides(lo: [f64; 2], hi: [f64; 2], width: u32, height: u32) -> Option
 }
 
 /// `sides` (left, top, right, bottom, in pixels) to grow a `w` × `h` buffer by, as they are when
-/// the grown buffer stays within [`MAX_GROWN_SIDE`] and the [`pixel_budget`], else cut by one
-/// factor as [`grow_sides`] cuts them. `None` when nothing may grow. Shared with the GPU path and
-/// the .aep importer, which reports a stored growth that is cut.
+/// the grown buffer stays within [`MAX_GROWN_SIDE`] and the [`pixel_budget`], else every side cut
+/// by one factor, so the sides keep their proportions (and the picture its place). `None` when
+/// nothing may grow or a side is not finite. Shared with the GPU path and the .aep importer, which
+/// reports a stored growth that is cut.
 pub fn grow_within_limits(w: f64, h: f64, sides: [f64; 4]) -> Option<[f64; 4]> {
+    if !sides.iter().chain([&w, &h]).all(|v| v.is_finite()) {
+        return None;
+    }
+    let sides = sides.map(|v| v.max(0.0));
     let [l, t, r, b] = sides;
-    let (gw, gh) = (w + l + r, h + t + b);
+    let (sx, sy) = (l + r, t + b);
+    let (gw, gh) = (w + sx, h + sy);
     if gw <= MAX_GROWN_SIDE && gh <= MAX_GROWN_SIDE && gw * gh <= pixel_budget(w, h) {
         return Some(sides);
     }
-    let size = |v: f64| v.ceil().clamp(0.0, f64::from(u32::MAX)) as u32;
-    grow_sides([-l, -t], [w + r, h + b], size(w), size(h)).map(|s| s.map(f64::from))
+    // The factor from the requested lengths themselves (`grow_sides` caps each side first, which
+    // would change their ratio): within the side cap on both axes, then within the budget.
+    let mut f = 1.0_f64;
+    if sx > 0.0 {
+        f = f.min((MAX_GROWN_SIDE - w).max(0.0) / sx);
+    }
+    if sy > 0.0 {
+        f = f.min((MAX_GROWN_SIDE - h).max(0.0) / sy);
+    }
+    let budget = pixel_budget(w, h);
+    if (w + sx * f) * (h + sy * f) > budget {
+        // (w + sx·f)(h + sy·f) = budget, solved for f.
+        let (a, bq, c) = (sx * sy, w * sy + h * sx, w * h - budget);
+        let q = if a > 0.0 { (-bq + (bq * bq - 4.0 * a * c).max(0.0).sqrt()) / (2.0 * a) } else { -c / bq };
+        f = f.min(q);
+    }
+    let f = if f.is_finite() { f.clamp(0.0, 1.0) } else { 0.0 };
+    let cut = sides.map(|v| (v * f).floor());
+    cut.iter().any(|&v| v > 0.0).then_some(cut)
 }
 
 /// The pixel box (min, max) enclosing the four points of a quad.
@@ -1451,6 +1474,11 @@ mod tests {
         let (gw, gh) = (8.0 + s[0] + s[2], 8.0 + s[1] + s[3]);
         assert!(s.iter().all(|v| *v > 100.0) && gw <= MAX_GROWN_SIDE && gh <= MAX_GROWN_SIDE && gw * gh <= pixel_budget(8.0, 8.0), "{s:?}");
         assert!((s[0] - s[2]).abs() <= 1.0 && (s[1] - s[3]).abs() <= 1.0, "one factor for every side: {s:?}");
+        // Unequal sides keep their ratio (left twice right), so the layer stays where it was in
+        // the tiling; capping each side before the common factor would not.
+        let s = grow_within_limits(8.0, 8.0, [20000.0, 0.0, 10000.0, 0.0]).expect("still grows");
+        assert!(8.0 + s[0] + s[2] <= MAX_GROWN_SIDE && s[0] > 1000.0, "{s:?}");
+        assert!((s[0] / s[2] - 2.0).abs() < 1e-3, "ratio kept: {s:?}");
     }
 
     /// #2261: a 20 × 20 layer with Fast Radial Blur's Center far away grows to at most 16 Mpx;

@@ -305,6 +305,21 @@ fn repetile_reports_an_expansion_past_the_size_limit() {
     assert!(losses(&r, LossCategory::Effects, fx.match_name).is_empty(), "{:?}", r.report.losses);
 }
 
+/// Keyed sides are judged together: left 10 000 -> 0 while right goes 0 -> 10 000 always grows the
+/// 8 x 8 layer to 10 008 x 8, within the limits, although each side alone reaches 10 000; both
+/// growing to 20 000 at once is past them.
+#[test]
+fn repetile_judges_keyed_expansions_together() {
+    let opposing = repetile(vec![], vec![(1, vec![(0, 0.0), (25_600, 10000.0)]), (2, vec![(0, 10000.0), (25_600, 0.0)])]);
+    let (_, r) = import_all(&bytes(&opposing, &Extra::default()));
+    assert!(losses(&r, LossCategory::Effects, opposing.match_name).is_empty(), "{:?}", r.report.losses);
+
+    let together = repetile(vec![], vec![(1, vec![(0, 0.0), (25_600, 20000.0)]), (2, vec![(0, 0.0), (25_600, 20000.0)])]);
+    let (_, r) = import_all(&bytes(&together, &Extra::default()));
+    let lost = losses(&r, LossCategory::Effects, together.match_name);
+    assert_eq!(lost.iter().filter(|d| d.contains("size limit")).count(), 1, "{lost:?}");
+}
+
 /// Reflection Center is a fraction of the layer: on a 16 x 8 layer a centre outside it stays
 /// outside, in layer pixels. Without a record the `pard` default 100, 50 (percent) is the middle of
 /// the right edge.
