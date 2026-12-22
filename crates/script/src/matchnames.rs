@@ -682,11 +682,12 @@ mod tests {
         "ec.generate.cclightsweep",
         "ec.noise.noisehls",
         "ec.obsolete.gaussianlegacy",
+        "ec.stylize.ccrepetile",
         "ec.utility.hdrcompression",
     ];
 
     /// How many `EFFECTS` entries the AEP importer does not convert (it reports them as unmapped).
-    const ONLY_IN_SCRIPT_NAMES: usize = 85;
+    const ONLY_IN_SCRIPT_NAMES: usize = 83;
 
     #[test]
     fn effect_names_agree_with_the_aep_effect_map() {
