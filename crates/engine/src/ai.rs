@@ -569,6 +569,6 @@ fn apply_echo(fp: &Fingerprint, read: Value) -> Result<(Vec<Step>, Value)> {
     Ok((vec![mark, note], out))
 }
 
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(test)]
 #[path = "ai_tests.rs"]
 mod tests;

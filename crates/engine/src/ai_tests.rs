@@ -1,5 +1,7 @@
 //! The AI helper connection and its job pattern, against the scripted helper of
-//! `effectcraft-sidecar` (feature `fake`): a real loopback server.
+//! `effectcraft-sidecar` (feature `fake`): a real loopback server (native only).
+
+#![cfg(not(target_arch = "wasm32"))]
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -40,9 +42,10 @@ fn markers(s: &Session, layer: u64) -> Vec<String> {
     s.active_comp().unwrap().layer(LayerId(layer)).unwrap().markers.iter().map(|m| m.comment.clone()).collect()
 }
 
-/// Job folders left in the session's AI cache.
+/// Job folders left in the session's AI cache (the fake's `Outside` result writes a file next to
+/// them, which is not one).
 fn job_dirs(s: &Session) -> usize {
-    std::fs::read_dir(cache_root(s).join("AI")).map(|rd| rd.count()).unwrap_or(0)
+    std::fs::read_dir(cache_root(s).join("AI")).map(|rd| rd.flatten().filter(|e| e.path().is_dir()).count()).unwrap_or(0)
 }
 
 fn last_job(s: &Session) -> crate::jobs::JobRecord {
@@ -215,7 +218,8 @@ fn hostile_results_are_refused() {
     }
     // an oversized echo.json itself is refused on the open file
     let big = vec![b' '; MAX_ECHO_BYTES as usize + 1];
-    let h = FakeHelper::start(Script { result: ResultMode::Files { files: vec![("echo.json".into(), big)], meta: Value::Null }, ..Default::default() }).unwrap();
+    let h =
+        FakeHelper::start(Script { result: ResultMode::Files { files: vec![("echo.json".into(), big)], meta: Value::Null }, ..Default::default() }).unwrap();
     let (mut s, layer) = session(Some(&h), "hostile-big");
     let e = s.execute("ai.echo", json!({"layers": [layer], "wait": true})).unwrap_err().to_string();
     assert!(e.contains("at most"), "{e}");
