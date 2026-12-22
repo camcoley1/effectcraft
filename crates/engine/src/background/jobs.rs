@@ -283,6 +283,8 @@ impl Session {
 
     /// Apply finished tasks. Frontends call this every frame while [`Session::tasks`] is not empty.
     pub fn poll_jobs(&mut self) -> bool {
+        #[cfg(feature = "sidecar")]
+        crate::ai::poll(self);
         let mut any = false;
         while let Some(i) = self.tasks.iter().position(|t| lock(&t.ctl.state).finished) {
             self.finish_task(i);

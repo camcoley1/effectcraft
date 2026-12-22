@@ -17,7 +17,7 @@ fn all_entries(nodes: &[MenuNode], path: &mut Vec<String>, out: &mut Vec<(Vec<St
 }
 
 fn platform_entries(mac: bool) -> Vec<(Vec<String>, MenuEntry)> {
-    let tree = parse(TREE, mac).unwrap();
+    let tree = parse(&tree_text(), mac).unwrap();
     let mut out = vec![];
     all_entries(&tree, &mut vec![], &mut out);
     out
@@ -45,10 +45,10 @@ fn builtin_menu_labels_do_not_reintroduce_vendor_feature_names() {
 #[test]
 fn top_level_order_matches_after_effects() {
     let mac: Vec<String> =
-        parse(TREE, true).unwrap().iter().filter_map(|n| if let MenuNode::Submenu { label, .. } = n { Some(label.clone()) } else { None }).collect();
+        parse(&tree_text(), true).unwrap().iter().filter_map(|n| if let MenuNode::Submenu { label, .. } = n { Some(label.clone()) } else { None }).collect();
     assert_eq!(mac, ["EffectCraft", "File", "Edit", "Composition", "Layer", "Effect", "Animation", "View", "Window", "Help"]);
     let other: Vec<String> =
-        parse(TREE, false).unwrap().iter().filter_map(|n| if let MenuNode::Submenu { label, .. } = n { Some(label.clone()) } else { None }).collect();
+        parse(&tree_text(), false).unwrap().iter().filter_map(|n| if let MenuNode::Submenu { label, .. } = n { Some(label.clone()) } else { None }).collect();
     assert_eq!(other, ["File", "Edit", "Composition", "Layer", "Effect", "Animation", "View", "Window", "Help"]);
     // The live bar is one of the two.
     assert!(top_level().len() == mac.len() || top_level().len() == other.len());

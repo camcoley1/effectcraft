@@ -271,7 +271,7 @@ pub fn menu_bar() -> &'static [MenuNode] {
     static BAR: OnceLock<Vec<MenuNode>> = OnceLock::new();
     BAR.get_or_init(|| {
         // The tree is a constant (a test parses it on every platform); never panic over it.
-        parse(TREE, cfg!(target_os = "macos")).unwrap_or_else(|e| {
+        parse(&tree_text(), cfg!(target_os = "macos")).unwrap_or_else(|e| {
             log::error!("menu tree: {e}");
             Vec::new()
         })
@@ -547,6 +547,20 @@ fn effect_categories() -> Vec<MenuNode> {
         });
     }
     cats.into_iter().map(|(c, children)| MenuNode::Submenu { label: c.to_string(), children }).collect()
+}
+
+/// [`TREE`] with the entries of the optional features this build has: Effect ▸ Connect AI Helper
+/// (`ai.connect`) after Scan for Effect Helpers with the engine's `sidecar` feature.
+pub fn tree_text() -> std::borrow::Cow<'static, str> {
+    #[cfg(feature = "sidecar")]
+    {
+        const AFTER: &str = "  Scan for Effect Helpers | effect.helpers.scan\n";
+        std::borrow::Cow::Owned(TREE.replacen(AFTER, &format!("{AFTER}  Connect AI Helper | ai.connect\n"), 1))
+    }
+    #[cfg(not(feature = "sidecar"))]
+    {
+        std::borrow::Cow::Borrowed(TREE)
+    }
 }
 
 /// The After Effects menu layout. Labels use "..." like AE's macOS menus.

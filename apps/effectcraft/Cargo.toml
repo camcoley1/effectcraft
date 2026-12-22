@@ -9,6 +9,10 @@ default-run = "effectcraft"
 [lints]
 workspace = true
 
+[features]
+# The AI helper connection (the engine's and the UI's `sidecar` feature). Off by default.
+sidecar = ["effectcraft-ui-egui/sidecar"]
+
 [dependencies]
 craft-nightly = { workspace = true }
 effectcraft-engine = { workspace = true }

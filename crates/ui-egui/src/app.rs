@@ -39,6 +39,11 @@ impl EffectcraftApp {
     pub fn new(mut session: Session) -> Self {
         // Scripts' file dialogs (File.openDialog…) show here ([`panels::scriptui_view::serve_file_dialogs`]).
         session.script_ui.answers_file_dialogs = true;
+        // The AI helper handshake never runs on the UI thread (feature `sidecar`).
+        #[cfg(feature = "sidecar")]
+        {
+            session.ai.background = true;
+        }
         let mut ui = UiState::default();
         let workspace_store = workspace_state::WorkspaceStore::load(session.config.as_deref(), &mut ui);
         EffectcraftApp {

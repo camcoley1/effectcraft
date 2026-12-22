@@ -352,6 +352,12 @@ impl EffectcraftApp {
             self.session.poll_jobs();
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
         }
+        // An AI helper handshake running in the background (feature `sidecar`).
+        #[cfg(feature = "sidecar")]
+        if self.session.ai.probe.is_some() {
+            effectcraft_engine::ai::poll(&mut self.session);
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        }
         // Analyses running in a worker (the web app).
         if !self.session.offloaded.is_empty() {
             self.session.poll_offload();
