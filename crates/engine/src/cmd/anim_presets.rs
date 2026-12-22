@@ -3,6 +3,10 @@
 //! the Backgrounds category (generators, noise and colour effects driven by expressions) and the
 //! Behaviors category (transform and opacity driven by expressions, no effects).
 //!
+//! The generated packs (`transitions_more`, `shapes`, `synthetics`, `social`) come from
+//! `tools/presets/*.jsx`, run through EffectCraft's scripting API by
+//! `cargo run -p effectcraft-script --example regen_presets -- gen`; edit the scripts, not the JSON.
+//!
 //! Each preset adds effects (with values and keyframes) and/or keys layer properties, starting
 //! at the current time, on every selected layer. The library is data
 //! (`presets/*.json`), written from scratch; nothing comes from After Effects' `.ffx` presets.
@@ -31,13 +35,50 @@ pub const BACKGROUNDS_JSON: &str = include_str!("../../presets/backgrounds.json"
 /// transform and opacity, no effects.
 pub const BEHAVIORS_JSON: &str = include_str!("../../presets/behaviors.json");
 
+/// More original transitions (`presets/transitions_more.json`, generated).
+pub const TRANSITIONS_MORE_JSON: &str = include_str!("../../presets/transitions_more.json");
+
+/// Original geometric pattern presets (`presets/shapes.json`, generated).
+pub const SHAPES_JSON: &str = include_str!("../../presets/shapes.json");
+
+/// Original synthetic light, energy and texture presets (`presets/synthetics.json`, generated).
+pub const SYNTHETICS_JSON: &str = include_str!("../../presets/synthetics.json");
+
+/// The original 9:16 social pack (`presets/social.json`, generated): hooks, lower thirds,
+/// call-outs, follow cards, progress bars and caption styles.
+pub const SOCIAL_JSON: &str = include_str!("../../presets/social.json");
+
+/// The thumbnail atlas of every animation preset (`presets/thumbnails.png`, rendered by
+/// `regen_presets thumbs`): a PNG of fixed-size cells.
+pub const THUMBNAILS_PNG: &[u8] = include_bytes!("../../presets/thumbnails.png");
+
+/// The atlas index (`presets/thumbnails.json`): each preset id with its rectangle in the atlas.
+pub const THUMBNAILS_JSON: &str = include_str!("../../presets/thumbnails.json");
+
+/// The rectangle `[x, y, w, h]` of a preset's thumbnail in [`THUMBNAILS_PNG`], by preset id
+/// (Transitions, Backgrounds, … and Text presets alike).
+pub fn preset_thumbnail(id: &str) -> Option<[u32; 4]> {
+    static INDEX: std::sync::OnceLock<std::collections::HashMap<String, [u32; 4]>> = std::sync::OnceLock::new();
+    let index = INDEX.get_or_init(|| {
+        let doc = serde_json::from_str::<Value>(THUMBNAILS_JSON).unwrap_or_default();
+        let at = |t: &Value, k: &str| t.get(k).and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok());
+        doc.get("thumbnails")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|t| Some((text(t, "id")?.to_lowercase(), [at(t, "x")?, at(t, "y")?, at(t, "w")?, at(t, "h")?])))
+            .collect()
+    });
+    index.get(&id.to_lowercase()).copied()
+}
+
 /// Keys per animated property, so a hostile inline preset can't allocate without bound.
 const MAX_KEYS: usize = 256;
 /// Longest expression text an inline preset may carry.
 const MAX_EXPR: usize = 4096;
 
 fn presets() -> Vec<Value> {
-    [TRANSITIONS_JSON, BACKGROUNDS_JSON, BEHAVIORS_JSON]
+    [TRANSITIONS_JSON, BACKGROUNDS_JSON, BEHAVIORS_JSON, TRANSITIONS_MORE_JSON, SHAPES_JSON, SYNTHETICS_JSON, SOCIAL_JSON]
         .iter()
         .flat_map(|src| serde_json::from_str::<Value>(src).ok().and_then(|v| v.get("presets").and_then(Value::as_array).cloned()).unwrap_or_default())
         .collect()
@@ -193,6 +234,11 @@ fn list(_: &mut Session, p: &Value) -> Result<Value> {
                     "category": x.get("category"),
                     "direction": x.get("direction"),
                     "description": x.get("description"),
+                    "target": x.get("target"),
+                    "aspect": x.get("aspect"),
+                    "generated": x.get("generated"),
+                    "thumb": x.get("thumb"),
+                    "thumbnail": text(x, "id").and_then(preset_thumbnail),
                 })
             })
             .collect(),

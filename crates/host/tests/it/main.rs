@@ -6,6 +6,7 @@ mod determinism;
 mod dolby_vision;
 mod exr_layers;
 mod footage_reload;
+mod generated_presets;
 mod gif_animates;
 mod library;
 mod memory_budget;

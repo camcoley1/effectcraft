@@ -1,0 +1,7 @@
+asset:        thumbnails.png
+title:        EffectCraft animation preset thumbnails (atlas of samples rendered by EffectCraft itself)
+author:       EffectCraft contributors
+source:       original work
+license:      MIT OR Apache-2.0
+added:        2026-12-22 by cloud job E6 (Claude Code agent)
+notes:        Rendered by regen_presets thumbs from the presets in this folder on generated sample layers; contains no third-party imagery. Index: thumbnails.json.
