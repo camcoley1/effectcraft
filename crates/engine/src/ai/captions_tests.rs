@@ -188,9 +188,9 @@ fn an_offset_layer_moves_its_words_with_it() {
     let (mut s, cid, lid) = session(&h, "offset", (270, 480));
     let d = Tick::from_seconds_f64(2.5);
     edit_layer(&mut s, cid, lid, |l| {
-        l.start_time = l.start_time + d;
-        l.in_point = l.in_point + d;
-        l.out_point = l.out_point + d;
+        l.start_time += d;
+        l.in_point += d;
+        l.out_point += d;
     });
     s.execute("ai.captions", json!({"layer": lid.0, "wait": true})).unwrap();
     let w = word_starts(&s);
@@ -289,10 +289,7 @@ fn a_precomp_is_captioned_from_its_mix_and_refused_when_it_holds_reversed_audio(
     assert_eq!(names(&word_starts(&s)), ["w1", "w2", "w3", "w4"]);
     assert!(s.undo());
     // reverse the speech inside the precomp
-    let inner = match s.active_comp().unwrap().layer(pre).unwrap().source {
-        LayerSource::Comp { item } => item,
-        _ => unreachable!(),
-    };
+    let LayerSource::Comp { item: inner } = s.active_comp().unwrap().layer(pre).unwrap().source else { panic!("not a precomp layer") };
     let p = Arc::make_mut(&mut s.project);
     let l = p.comp_mut(inner).unwrap().layers.first_mut().unwrap();
     l.stretch = -100.0;
@@ -380,7 +377,7 @@ fn a_layer_changed_while_the_job_ran_gets_no_captions() {
     let h = helper(40);
     let (mut s, cid, lid) = session(&h, "stale", (270, 480));
     s.execute("ai.captions", json!({})).unwrap();
-    edit_layer(&mut s, cid, lid, |l| l.start_time = l.start_time + Tick::from_seconds_f64(1.0));
+    edit_layer(&mut s, cid, lid, |l| l.start_time += Tick::from_seconds_f64(1.0));
     let t0 = Instant::now();
     while s.jobs().iter().any(|j| j.running) {
         assert!(t0.elapsed() < Duration::from_secs(20));
