@@ -9,6 +9,8 @@ __pycache__/
 
 # After Effects test corpus fetched by `cargo xtask aep-corpus`
 /corpus/
+# Frame folders of the fidelity harness (`effectcraft-fidelity render`); After Effects frames stay local
+/fidelity/
 
 # Checked out into the workspace by the shared nightly workflows; the nightly packaging requires a
 # clean tree, so these must never show up as untracked files.

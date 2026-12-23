@@ -1,0 +1,29 @@
+[package]
+name = "effectcraft-fidelity"
+description = "Render fidelity harness: renders every composition of the After Effects test corpus on the CPU, stores the frames with a per-effect index, and compares two frame sets with a tolerance"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "effectcraft-fidelity"
+path = "src/main.rs"
+
+[dependencies]
+effectcraft-host = { workspace = true }
+effectcraft-engine = { workspace = true }
+effectcraft-project = { workspace = true }
+effectcraft-raster = { workspace = true }
+effectcraft-time = { workspace = true }
+image = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = { workspace = true }
