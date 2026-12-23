@@ -1086,3 +1086,35 @@ fn template_import_with_a_failing_write_leaves_nothing() {
     let e = import_fails_cleanly(&mut t, &path);
     assert!(e.contains("no space left on device"), "{e}");
 }
+
+/// The documents a template is parsed from have limits of their own, far below the one for a
+/// media entry: a small template whose `manifest.json` or `project.ecproj` unpacks to more is
+/// refused before it is parsed (parsing takes many times the text's size in memory), by
+/// `essential.importTemplate` and `essential.templateInfo` alike.
+#[test]
+fn template_documents_that_unpack_past_their_limits_are_refused() {
+    use crate::commands::essential::{TEMPLATE_MAX_MANIFEST, TEMPLATE_MAX_PROJECT};
+    let dir = out_dir("ectemplate-documents");
+    let (path, entries, _) = template_with_media(&dir);
+    for (document, limit, says) in [("manifest.json", TEMPLATE_MAX_MANIFEST, "64 MiB"), ("project.ecproj", TEMPLATE_MAX_PROJECT, "256 MiB")] {
+        let mut w = craft_zip::Writer::new();
+        for (name, data) in &entries {
+            if name == document {
+                // Still valid JSON: the padding is whitespace after it.
+                let mut padded = data.clone();
+                padded.resize(limit as usize + 1, b' ');
+                w.add(name, &padded, craft_zip::Compression::Deflated).unwrap();
+            } else {
+                w.add(name, data, craft_zip::Compression::Stored).unwrap();
+            }
+        }
+        let zip = w.finish().unwrap();
+        assert!((zip.len() as u64) < limit / 64, "a small file: {}", zip.len());
+        std::fs::write(&path, &zip).unwrap();
+        let e = import_fails_cleanly(&mut import_target(), &path);
+        assert!(e.contains(document) && e.contains(says), "{e}");
+        let e = Session::default().execute("essential.templateInfo", json!({"path": path.to_string_lossy()})).unwrap_err().to_string();
+        assert!(e.contains(document), "{e}");
+    }
+}
+

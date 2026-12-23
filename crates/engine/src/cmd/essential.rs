@@ -908,6 +908,23 @@ pub const TEMPLATE_MAX_ENTRY: u64 = 2 << 30;
 /// The most bytes all of a template's entries may unpack to together: 2 GiB.
 pub const TEMPLATE_MAX_UNPACKED: u64 = 2 << 30;
 
+/// The most bytes a template's `manifest.json` may unpack to: 64 MiB. It is parsed into a JSON
+/// value, which can take many times its text's size in memory, so it gets a limit well below the
+/// one for media entries; a manifest that lists an hour-long image sequence is a few MiB.
+pub const TEMPLATE_MAX_MANIFEST: u64 = 64 << 20;
+/// The most bytes a template's `project.ecproj` may unpack to: 256 MiB, for the same reason.
+pub const TEMPLATE_MAX_PROJECT: u64 = 256 << 20;
+
+/// The limit for the entry `name` when it is one of the documents the template is parsed from
+/// ([`TEMPLATE_MAX_MANIFEST`], [`TEMPLATE_MAX_PROJECT`]), within `entry`.
+fn document_limit(name: &str, entry: u64) -> Option<u64> {
+    match name {
+        "manifest.json" => Some(TEMPLATE_MAX_MANIFEST.min(entry)),
+        "project.ecproj" => Some(TEMPLATE_MAX_PROJECT.min(entry)),
+        _ => None,
+    }
+}
+
 /// The limits a template is read within.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TemplateLimits {
@@ -967,6 +984,11 @@ pub(crate) fn template_entries(bytes: &[u8], limits: TemplateLimits) -> std::res
         if size > limits.entry {
             return Err(format!("template entry `{name}` unpacks to {size} bytes, more than the {} limit for one entry", size_text(limits.entry)));
         }
+        if let Some(limit) = document_limit(&name, limits.entry)
+            && size > limit
+        {
+            return Err(format!("template entry `{name}` unpacks to {size} bytes, more than the {} limit for it", size_text(limit)));
+        }
         total = total.saturating_add(size);
         if total > limits.total {
             return Err(format!("the template unpacks to more than the {} limit for all its entries together", size_text(limits.total)));
@@ -975,7 +997,8 @@ pub(crate) fn template_entries(bytes: &[u8], limits: TemplateLimits) -> std::res
     }
     let mut out = Vec::with_capacity(wanted.len());
     for (index, name) in wanted {
-        if let Some(data) = archive.read_index(index, limits.entry).map_err(zip_error)? {
+        let max = document_limit(&name, limits.entry).unwrap_or(limits.entry);
+        if let Some(data) = archive.read_index(index, max).map_err(zip_error)? {
             out.push((name, data));
         }
     }
