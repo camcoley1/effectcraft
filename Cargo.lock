@@ -3122,6 +3122,7 @@ name = "effectcraft-fidelity"
 version = "0.27.1"
 dependencies = [
  "craft-time",
+ "effectcraft-effects",
  "effectcraft-engine",
  "effectcraft-host",
  "effectcraft-project",

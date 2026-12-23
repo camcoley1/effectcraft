@@ -18,11 +18,11 @@ pub struct Frame {
 }
 
 impl Frame {
-    /// The pixel at `i` with its colour multiplied by its alpha (so colour under transparent
+    /// The frame premultiplied, as the renderer's images are (so colour under transparent
     /// pixels does not count as a difference).
-    pub fn premultiplied(&self, i: usize) -> [f32; 4] {
-        let p = self.data[i];
-        [p[0] * p[3], p[1] * p[3], p[2] * p[3], p[3]]
+    pub fn premultiplied_image(&self) -> Image {
+        let data = self.data.iter().map(|p| [p[0] * p[3], p[1] * p[3], p[2] * p[3], p[3]]).collect();
+        Image { width: self.width, height: self.height, data }
     }
 }
 

@@ -136,7 +136,9 @@ Bezier AE's vertex order. Regression test: `rectangles_start_where_after_effects
 
 Rendered frame comparisons now have a deterministic `effectcraft_effects::fidelity::compare_frames`
 helper. Corpus runners can use it with locally generated host/reference frames and fail on either a
-mean or maximum channel error without committing proprietary renders.
+mean or maximum channel error without committing proprietary renders. The
+[render harness](render-harness.md) (`effectcraft-fidelity`) renders every composition of the
+pinned corpus into hash-pinned frame folders and ranks the differences between two of them.
 
 Mixed interpolation sides, non-unit durations, temporal automatic/continuous Bezier, spatial speeds,
 time remapping, expressions, actual rendered motion and other effects need separate corpus cases.

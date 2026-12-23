@@ -9,6 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use effectcraft_effects::fidelity::compare_frames;
 use serde::{Deserialize, Serialize};
 
 use crate::manifest::{self, FrameRecord, Manifest};
@@ -36,7 +37,7 @@ impl Default for Tolerance {
 pub struct Diff {
     /// The largest channel difference, in 8-bit levels.
     pub max_levels: f64,
-    /// The mean pixel difference, in 8-bit levels.
+    /// The mean channel difference, in 8-bit levels.
     pub mean_levels: f64,
     /// The share of pixels beyond the tolerance (0 to 1).
     pub over_fraction: f64,
@@ -48,24 +49,20 @@ pub struct Diff {
     pub size_mismatch: Option<String>,
 }
 
-/// The difference of two frames under `tol`.
+/// The difference of two frames under `tol`. The size check, the mean and the largest channel
+/// difference are `effectcraft_effects::fidelity::compare_frames`'s; the tolerance, the share of
+/// pixels beyond it and the score are added here.
 pub fn diff(reference: &Frame, candidate: &Frame, tol: Tolerance) -> Diff {
-    if (reference.width, reference.height) != (candidate.width, candidate.height) {
-        return Diff {
-            score: f64::INFINITY,
-            size_mismatch: Some(format!("reference {}x{}, candidate {}x{}", reference.width, reference.height, candidate.width, candidate.height)),
-            ..Diff::default()
-        };
-    }
-    let n = reference.data.len().min(candidate.data.len());
-    let (mut max, mut sum, mut excess, mut over) = (0f64, 0f64, 0f64, 0usize);
+    let (a, b) = (reference.premultiplied_image(), candidate.premultiplied_image());
+    let base = match compare_frames(&b, &a) {
+        Ok(s) => s,
+        Err(e) => return Diff { score: f64::INFINITY, size_mismatch: Some(e), ..Diff::default() },
+    };
+    let (mut excess, mut over) = (0f64, 0usize);
     let mut bx: Option<[u32; 4]> = None;
-    let w = reference.width.max(1) as usize;
-    for i in 0..n {
-        let (a, b) = (reference.premultiplied(i), candidate.premultiplied(i));
-        let d = (0..4).map(|c| f64::from((a[c] - b[c]).abs())).fold(0.0, f64::max) * LEVELS;
-        max = max.max(d);
-        sum += d;
+    let w = a.width.max(1) as usize;
+    for (i, (p, q)) in a.data.iter().zip(&b.data).enumerate() {
+        let d = p.iter().zip(q).map(|(x, y)| f64::from((x - y).abs())).fold(0.0, f64::max) * LEVELS;
         if d > tol.levels {
             over += 1;
             excess += d - tol.levels;
@@ -76,8 +73,15 @@ pub fn diff(reference: &Frame, candidate: &Frame, tol: Tolerance) -> Diff {
             });
         }
     }
-    let px = n.max(1) as f64;
-    Diff { max_levels: max, mean_levels: sum / px, over_fraction: over as f64 / px, score: excess / px, over_box: bx, size_mismatch: None }
+    let px = base.compared_pixels.max(1) as f64;
+    Diff {
+        max_levels: f64::from(base.max_error) * LEVELS,
+        mean_levels: base.mean_absolute_error * LEVELS,
+        over_fraction: over as f64 / px,
+        score: excess / px,
+        over_box: bx,
+        size_mismatch: None,
+    }
 }
 
 /// One compared frame.

@@ -17,6 +17,7 @@ path = "src/main.rs"
 [dependencies]
 effectcraft-host = { workspace = true }
 effectcraft-engine = { workspace = true }
+effectcraft-effects = { workspace = true }
 effectcraft-project = { workspace = true }
 effectcraft-raster = { workspace = true }
 effectcraft-time = { workspace = true }
