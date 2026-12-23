@@ -613,7 +613,15 @@ fn captions_stay_inside_the_vertical_safe_area_even_when_long() {
         let caps = captions_of(&s);
         assert!(!caps.is_empty());
         for c in caps {
-            let b = caption_bounds(&c);
+            let mut b = caption_bounds(&c);
+            if style == "pop" {
+                // the popped word may grow past the text's own bounds, by half its growth a side
+                let KV::Text(doc) = &c.props.prop("text/sourceText").unwrap().value else { panic!() };
+                let room = pop_room(doc, &Options { style: Style::Pop, ..Default::default() });
+                assert!(room > 0.0);
+                b[0] -= room / 2.0;
+                b[2] += room / 2.0;
+            }
             assert!(b[0] >= safe[0] - 0.5 && b[2] <= safe[2] + 0.5 && b[1] >= safe[1] - 0.5 && b[3] <= safe[3] + 0.5, "{pos}: {b:?} outside {safe:?}");
             match pos {
                 "bottom" => assert!((b[3] - safe[3]).abs() < 1.0, "sits on the bottom margin"),

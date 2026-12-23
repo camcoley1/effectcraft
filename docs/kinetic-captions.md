@@ -28,6 +28,8 @@ The animators' Range Selector counts words (Units: Index, Based On: Words), and 
 have hold keys at the words' times. You can edit them like any other text animation. A text
 animator cannot draw a box, so `boxed` keys a rectangle's size and position from the caption's
 own layout. The captions use the bundled Inter Bold, so they lay out the same on every machine.
+In `pop` the words are separated by en spaces, so a growing word mostly stays clear of its
+neighbours; a long word can still touch them (lower `popScale` then).
 
 ## Placement
 

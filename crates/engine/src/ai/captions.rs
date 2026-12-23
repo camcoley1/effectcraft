@@ -548,8 +548,8 @@ pub struct Caption {
 }
 
 impl Caption {
-    /// The caption's text: words joined by spaces, lines by line breaks.
-    pub fn text(&self) -> String {
+    /// The caption's text: words joined by `space`, lines by line breaks.
+    pub fn text(&self, space: char) -> String {
         let mut out = String::new();
         let mut k = 0;
         for (li, n) in self.lines.iter().enumerate() {
@@ -558,7 +558,7 @@ impl Caption {
             }
             for (j, w) in self.words.iter().skip(k).take(*n).enumerate() {
                 if j > 0 {
-                    out.push(' ');
+                    out.push(space);
                 }
                 out.push_str(&w.text);
             }
@@ -694,15 +694,42 @@ fn caption_doc(text: String, size: f64, color: [f32; 4]) -> TextDoc {
     }
 }
 
+/// Characters `a..b` of each word (run without white space) of `text`.
+fn word_spans(text: &str) -> Vec<(usize, usize)> {
+    let mut spans = Vec::new();
+    let mut start = None;
+    for (ci, ch) in text.chars().chain(std::iter::once(' ')).enumerate() {
+        match (ch.is_whitespace(), start) {
+            (false, None) => start = Some(ci),
+            (true, Some(a)) => {
+                spans.push((a, ci));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    spans
+}
+
+/// How much wider than its layout the caption can get: in `pop`, the widest word grows by the pop
+/// scale (half on each side).
+fn pop_room(doc: &TextDoc, o: &Options) -> f64 {
+    if o.style != Style::Pop {
+        return 0.0;
+    }
+    let lay = effectcraft_text::layout_doc(doc);
+    let widest = word_spans(&doc.text).into_iter().filter_map(|(a, b)| char_bounds(&lay, a, b)).map(|r| r[2] - r[0]).fold(0.0, f64::max);
+    widest * (o.pop_scale / 100.0 - 1.0).max(0.0)
+}
+
 /// The caption's document, set small enough to fit `safe` (with room for a popped word), and the
 /// layer position that puts it at the anchor inside `safe`. `None` when it cannot be laid out.
 fn place(text: String, o: &Options, comp_h: f64, safe: [f64; 4]) -> Option<(TextDoc, [f64; 2])> {
     let size = o.size.unwrap_or(0.045 * comp_h).max(4.0);
-    let room = if o.style == Style::Pop { o.pop_scale / 100.0 } else { 1.0 };
     let width = safe[2] - safe[0];
     let mut doc = caption_doc(text, size, o.color);
     let mut b = text_bounds(&doc)?;
-    let wide = (b[2] - b[0]) * room;
+    let wide = b[2] - b[0] + pop_room(&doc, o);
     if wide > width {
         doc = caption_doc(std::mem::take(&mut doc.text), (size * width / wide * 0.98).max(1.0), o.color);
         b = text_bounds(&doc)?;
@@ -773,20 +800,7 @@ fn selector_keys(c: &Caption, karaoke: bool) -> (Vec<(Tick, KV)>, Vec<(Tick, KV)
 
 /// The box keys (size, position in the caption's layer space) per word, empty in the pauses.
 fn box_keys(c: &Caption, doc: &TextDoc, pad: f64) -> (Vec<(Tick, KV)>, Vec<(Tick, KV)>) {
-    // the characters of each word in the text
-    let text = doc.text.clone();
-    let mut spans = Vec::new();
-    let mut start = None;
-    for (ci, ch) in text.chars().chain(std::iter::once(' ')).enumerate() {
-        match (ch.is_whitespace(), start) {
-            (false, None) => start = Some(ci),
-            (true, Some(a)) => {
-                spans.push((a, ci));
-                start = None;
-            }
-            _ => {}
-        }
-    }
+    let spans = word_spans(&doc.text);
     let lay = effectcraft_text::layout_doc(doc);
     let none = (KV::Vec2([0.0, 0.0]), KV::Vec2([0.0, 0.0]));
     let (mut size, mut pos) = (vec![(c.in_point, none.0.clone())], vec![(c.in_point, none.1.clone())]);
@@ -812,7 +826,10 @@ fn box_keys(c: &Caption, doc: &TextDoc, pad: f64) -> (Vec<(Tick, KV)>, Vec<(Tick
 
 /// The layers of one caption: its text layer and, for `boxed`, the box layer below it.
 fn caption_layers(proj: &mut Project, comp: &Comp, c: &Caption, n: usize, o: &Options, safe: [f64; 4]) -> Result<Vec<Layer>> {
-    let (doc, pos) = place(c.text(), o, f64::from(comp.height), safe).ok_or_else(|| EngineError::Other("a caption could not be laid out".into()))?;
+    // a popped word grows over the gaps beside it: en spaces keep most words clear of their
+    // neighbours (a long word can still touch them)
+    let space = if o.style == Style::Pop { '\u{2002}' } else { ' ' };
+    let (doc, pos) = place(c.text(space), o, f64::from(comp.height), safe).ok_or_else(|| EngineError::Other("a caption could not be laid out".into()))?;
     let name = format!("Caption {n}");
     let mut l = build::layer(proj, comp, &name, LayerSource::Text, (comp.width, comp.height), None);
     l.name_follows_text = Some(false);
