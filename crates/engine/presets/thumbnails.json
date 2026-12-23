@@ -2067,10 +2067,19 @@
     {
       "category": "Text",
       "h": 72,
+      "id": "typewriterCursor",
+      "name": "Typewriter with Blinking Cursor",
+      "w": 128,
+      "x": 640,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
       "id": "fadeUpCharacters",
       "name": "Fade Up Characters",
       "w": 128,
-      "x": 640,
+      "x": 768,
       "y": 1820
     },
     {
@@ -2079,7 +2088,7 @@
       "id": "bounceInWords",
       "name": "Bounce In Words",
       "w": 128,
-      "x": 768,
+      "x": 896,
       "y": 1820
     },
     {
@@ -2088,7 +2097,7 @@
       "id": "trackingIn",
       "name": "Tracking In",
       "w": 128,
-      "x": 896,
+      "x": 1024,
       "y": 1820
     },
     {
@@ -2097,7 +2106,7 @@
       "id": "scramble",
       "name": "Scramble",
       "w": 128,
-      "x": 1024,
+      "x": 1152,
       "y": 1820
     },
     {
@@ -2106,7 +2115,7 @@
       "id": "blurIn",
       "name": "Blur In",
       "w": 128,
-      "x": 1152,
+      "x": 1280,
       "y": 1820
     },
     {
@@ -2115,7 +2124,7 @@
       "id": "jitter",
       "name": "Jitter",
       "w": 128,
-      "x": 1280,
+      "x": 1408,
       "y": 1820
     },
     {
@@ -2124,7 +2133,7 @@
       "id": "dropInLines",
       "name": "Drop In Lines",
       "w": 128,
-      "x": 1408,
+      "x": 1536,
       "y": 1820
     },
     {
@@ -2133,7 +2142,7 @@
       "id": "riseAndFadeWords",
       "name": "Rise and Fade Words",
       "w": 128,
-      "x": 1536,
+      "x": 1664,
       "y": 1820
     },
     {
@@ -2142,7 +2151,7 @@
       "id": "slideInFromLeft",
       "name": "Slide In from Left",
       "w": 128,
-      "x": 1664,
+      "x": 1792,
       "y": 1820
     },
     {
@@ -2151,7 +2160,7 @@
       "id": "slideInFromRight",
       "name": "Slide In from Right",
       "w": 128,
-      "x": 1792,
+      "x": 1920,
       "y": 1820
     },
     {
@@ -2160,8 +2169,8 @@
       "id": "dropAndSettle",
       "name": "Drop and Settle",
       "w": 128,
-      "x": 1920,
-      "y": 1820
+      "x": 0,
+      "y": 1948
     },
     {
       "category": "Text",
@@ -2169,7 +2178,7 @@
       "id": "popLetters",
       "name": "Pop Letters",
       "w": 128,
-      "x": 0,
+      "x": 128,
       "y": 1948
     },
     {
@@ -2178,7 +2187,7 @@
       "id": "growFromTheBaseline",
       "name": "Grow from the Baseline",
       "w": 128,
-      "x": 128,
+      "x": 256,
       "y": 1948
     },
     {
@@ -2187,7 +2196,7 @@
       "id": "spinInLetters",
       "name": "Spin In Letters",
       "w": 128,
-      "x": 256,
+      "x": 384,
       "y": 1948
     },
     {
@@ -2196,7 +2205,7 @@
       "id": "slantSlide",
       "name": "Slant Slide",
       "w": 128,
-      "x": 384,
+      "x": 512,
       "y": 1948
     },
     {
@@ -2205,7 +2214,7 @@
       "id": "lineRise",
       "name": "Line Rise",
       "w": 128,
-      "x": 512,
+      "x": 640,
       "y": 1948
     },
     {
@@ -2214,7 +2223,7 @@
       "id": "randomPopIn",
       "name": "Random Pop In",
       "w": 128,
-      "x": 640,
+      "x": 768,
       "y": 1948
     },
     {
@@ -2223,7 +2232,7 @@
       "id": "focusPullWords",
       "name": "Focus Pull Words",
       "w": 128,
-      "x": 768,
+      "x": 896,
       "y": 1948
     },
     {
@@ -2232,7 +2241,7 @@
       "id": "waveRise",
       "name": "Wave Rise",
       "w": 128,
-      "x": 896,
+      "x": 1024,
       "y": 1948
     },
     {
@@ -2241,7 +2250,7 @@
       "id": "trackingOutReveal",
       "name": "Tracking Out Reveal",
       "w": 128,
-      "x": 1024,
+      "x": 1152,
       "y": 1948
     },
     {
@@ -2250,7 +2259,7 @@
       "id": "wideOpenReveal",
       "name": "Wide Open Reveal",
       "w": 128,
-      "x": 1152,
+      "x": 1280,
       "y": 1948
     },
     {
@@ -2259,7 +2268,7 @@
       "id": "typewriterOut",
       "name": "Typewriter Out",
       "w": 128,
-      "x": 1280,
+      "x": 1408,
       "y": 1948
     },
     {
@@ -2268,7 +2277,7 @@
       "id": "fallAway",
       "name": "Fall Away",
       "w": 128,
-      "x": 1408,
+      "x": 1536,
       "y": 1948
     },
     {
@@ -2277,7 +2286,7 @@
       "id": "blowAway",
       "name": "Blow Away",
       "w": 128,
-      "x": 1536,
+      "x": 1664,
       "y": 1948
     },
     {
@@ -2286,7 +2295,7 @@
       "id": "shrinkOut",
       "name": "Shrink Out",
       "w": 128,
-      "x": 1664,
+      "x": 1792,
       "y": 1948
     },
     {
@@ -2295,7 +2304,7 @@
       "id": "trackingApart",
       "name": "Tracking Apart",
       "w": 128,
-      "x": 1792,
+      "x": 1920,
       "y": 1948
     },
     {
@@ -2304,8 +2313,8 @@
       "id": "coralSweep",
       "name": "Coral Sweep",
       "w": 128,
-      "x": 1920,
-      "y": 1948
+      "x": 0,
+      "y": 2076
     },
     {
       "category": "Text",
@@ -2313,7 +2322,7 @@
       "id": "colourCycle",
       "name": "Colour Cycle",
       "w": 128,
-      "x": 0,
+      "x": 128,
       "y": 2076
     },
     {
@@ -2322,7 +2331,7 @@
       "id": "doubleBlink",
       "name": "Double Blink",
       "w": 128,
-      "x": 128,
+      "x": 256,
       "y": 2076
     },
     {
@@ -2331,7 +2340,7 @@
       "id": "wordHighlight",
       "name": "Word Highlight",
       "w": 128,
-      "x": 256,
+      "x": 384,
       "y": 2076
     },
     {
@@ -2340,7 +2349,7 @@
       "id": "gentleFloatLetters",
       "name": "Gentle Float Letters",
       "w": 128,
-      "x": 384,
+      "x": 512,
       "y": 2076
     },
     {
@@ -2349,7 +2358,7 @@
       "id": "tremble",
       "name": "Tremble",
       "w": 128,
-      "x": 512,
+      "x": 640,
       "y": 2076
     },
     {
@@ -2358,7 +2367,7 @@
       "id": "shimmer",
       "name": "Shimmer",
       "w": 128,
-      "x": 640,
+      "x": 768,
       "y": 2076
     },
     {
@@ -2367,7 +2376,7 @@
       "id": "breathingLetters",
       "name": "Breathing Letters",
       "w": 128,
-      "x": 768,
+      "x": 896,
       "y": 2076
     },
     {
@@ -2376,7 +2385,7 @@
       "id": "neonFlicker",
       "name": "Neon Flicker",
       "w": 128,
-      "x": 896,
+      "x": 1024,
       "y": 2076
     },
     {
@@ -2385,7 +2394,7 @@
       "id": "drunkBaseline",
       "name": "Drunk Baseline",
       "w": 128,
-      "x": 1024,
+      "x": 1152,
       "y": 2076
     },
     {
@@ -2394,7 +2403,7 @@
       "id": "outlinePulse",
       "name": "Outline Pulse",
       "w": 128,
-      "x": 1152,
+      "x": 1280,
       "y": 2076
     },
     {
@@ -2403,7 +2412,7 @@
       "id": "characterRoll",
       "name": "Character Roll",
       "w": 128,
-      "x": 1280,
+      "x": 1408,
       "y": 2076
     }
   ]

@@ -315,6 +315,11 @@ fn template_media_extracts_only_a_bare_file_in_an_item_folder() {
     assert!(!dir.join("Nested Media/7/sub/clip.png").exists());
 }
 
+/// cloud/U2: upstream's writer (#2121) wrote into an existing `<stem> Media` and undid its
+/// files when one failed; cloud/B2's import never writes into an existing folder, so the file in
+/// the way cannot fail it. What this guards is kept: nothing in the existing folder is written,
+/// created or removed, and the media lands in a new folder. (A write that fails halfway is
+/// `template_import_with_a_failing_write_leaves_nothing`.)
 #[test]
 fn a_failed_media_write_fails_the_import_and_removes_what_it_wrote() {
     let dir = out_dir("ectemplate-media-fail");
@@ -328,16 +333,18 @@ fn a_failed_media_write_fails_the_import_and_removes_what_it_wrote() {
     std::fs::write(dir.join("Broken Media/1"), b"in the way").unwrap();
     let mut t = Session::default();
     let items = t.project.items.len();
-    let e = t.execute("essential.importTemplate", json!({"path": t1.to_string_lossy()})).unwrap_err().to_string();
-    assert!(e.contains("cannot extract"), "{e}");
-    assert!(!dir.join("Broken Media/0/first.png").exists(), "the file this import wrote is removed");
-    assert!(!dir.join("Broken Media/0").exists(), "the folder this import made is removed");
+    t.execute("essential.importTemplate", json!({"path": t1.to_string_lossy()})).unwrap();
+    assert!(!dir.join("Broken Media/0").exists(), "nothing is written into the existing folder");
     assert_eq!(std::fs::read(dir.join("Broken Media/1")).unwrap(), b"in the way", "what was there stays");
-    assert_eq!(t.project.items.len(), items);
+    assert_eq!(std::fs::read(dir.join("Broken Media (2)/0/first.png")).unwrap(), b"one");
+    assert_eq!(std::fs::read(dir.join("Broken Media (2)/1/second.png")).unwrap(), b"two");
+    assert!(t.project.items.len() > items, "the template was imported");
 }
 
 /// #2121: a media file that was already there and that the import overwrote gets its own
-/// contents back when a later entry fails.
+/// contents back when a later entry fails. cloud/U2: cloud/B2's import never overwrites it in
+/// the first place (its media goes to a new `<stem> Media (2)`); the file must still hold its
+/// own contents afterwards.
 #[test]
 fn a_failed_media_write_restores_the_files_the_import_overwrote() {
     let dir = out_dir("ectemplate-media-restore");
@@ -351,9 +358,9 @@ fn a_failed_media_write_restores_the_files_the_import_overwrote() {
     // `Restore Media/1` is a file, so `1/second.png` can't be written.
     std::fs::write(dir.join("Restore Media/1"), b"in the way").unwrap();
     let mut t = Session::default();
-    let e = t.execute("essential.importTemplate", json!({"path": t1.to_string_lossy()})).unwrap_err().to_string();
-    assert!(e.contains("cannot extract"), "{e}");
-    assert_eq!(std::fs::read(dir.join("Restore Media/0/first.png")).unwrap(), b"already here", "the overwritten file is restored");
+    t.execute("essential.importTemplate", json!({"path": t1.to_string_lossy()})).unwrap();
+    assert_eq!(std::fs::read(dir.join("Restore Media/0/first.png")).unwrap(), b"already here", "the existing file keeps its contents");
+    assert_eq!(std::fs::read(dir.join("Restore Media (2)/0/first.png")).unwrap(), b"from the template");
 }
 
 /// #2121: `mediaFiles` counts only the entries an import extracts, so a template whose media
@@ -378,6 +385,9 @@ fn template_info_counts_only_the_media_an_import_extracts() {
     assert!(count(&mut t, &one) > plain, "an extractable entry is counted");
 }
 
+/// cloud/U2: upstream's writer refused a link on the way; cloud/B2's import publishes a new
+/// folder beside it (`<stem> Media (2)`) and never follows the link. Nothing may be written where
+/// a link points, and the media must land in a real folder.
 #[cfg(unix)]
 #[test]
 fn template_media_is_not_written_through_a_symbolic_link() {
@@ -391,30 +401,33 @@ fn template_media_is_not_written_through_a_symbolic_link() {
     with_media(&good, &t1, &[("media/1/clip.png", b"data")]);
     let mut t = Session::default();
     // The media folder itself, then a folder inside it, point elsewhere.
+    let real = |p: std::path::PathBuf| std::fs::symlink_metadata(&p).is_ok_and(|m| m.is_dir());
     std::os::unix::fs::symlink(&elsewhere, dir.join("Linked Media")).unwrap();
-    let e = t.execute("essential.importTemplate", json!({"path": t1.to_string_lossy()})).unwrap_err().to_string();
-    assert!(e.contains("symbolic link"), "{e}");
+    t.execute("essential.importTemplate", json!({"path": t1.to_string_lossy()})).unwrap();
+    assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0, "nothing was written through the link");
+    assert!(real(dir.join("Linked Media (2)/1")), "the media is in a real folder");
     std::fs::remove_file(dir.join("Linked Media")).unwrap();
     std::fs::create_dir_all(dir.join("Linked Media")).unwrap();
     std::os::unix::fs::symlink(&elsewhere, dir.join("Linked Media/1")).unwrap();
-    let e = t.execute("essential.importTemplate", json!({"path": t1.to_string_lossy()})).unwrap_err().to_string();
-    assert!(e.contains("symbolic link"), "{e}");
+    t.execute("essential.importTemplate", json!({"path": t1.to_string_lossy()})).unwrap();
     assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0, "nothing was written through the link");
-    // A link at a later entry's folder refuses the import before an earlier entry is written.
+    assert!(real(dir.join("Linked Media (3)/1")), "the media is in a real folder");
+    // A link at a later entry's folder: nothing is written into the folder that holds it.
     let t2 = dir.join("Later.ectemplate");
     with_media(&good, &t2, &[("media/1/first.png", b"one"), ("media/2/second.png", b"two")]);
     std::fs::create_dir_all(dir.join("Later Media")).unwrap();
     std::os::unix::fs::symlink(&elsewhere, dir.join("Later Media/2")).unwrap();
-    let e = t.execute("essential.importTemplate", json!({"path": t2.to_string_lossy()})).unwrap_err().to_string();
-    assert!(e.contains("symbolic link"), "{e}");
-    assert!(!dir.join("Later Media/1").exists(), "nothing was written before the link was found");
+    t.execute("essential.importTemplate", json!({"path": t2.to_string_lossy()})).unwrap();
+    assert!(!dir.join("Later Media/1").exists(), "nothing was written into the folder with the link");
+    assert!(real(dir.join("Later Media (2)/2")));
     assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0);
 }
 
-/// Entries whose names differ only in case share one file on a case-insensitive file system:
-/// the import writes it once, and footage naming either entry points at it. (On a
-/// case-sensitive file system both entries are written, and the footage still points into the
-/// media folder.)
+/// Entries whose names differ only in case share one file on a case-insensitive file system.
+/// Upstream (#2121) wrote that file once and pointed footage naming either entry at it.
+/// cloud/U2: cloud/B2 refuses such a template on every system instead
+/// (`template_import_refuses_entries_that_name_one_file`), so no footage can point at a file the
+/// other entry replaced: the import fails, writes no media folder and adds nothing.
 #[test]
 fn template_media_entries_that_differ_only_in_case_all_map_to_the_extracted_file() {
     let dir = out_dir("ectemplate-media-case");
@@ -444,19 +457,11 @@ fn template_media_entries_that_differ_only_in_case_all_map_to_the_extracted_file
     let aliased = dir.join("Aliased.ectemplate");
     with_media(&src.to_string_lossy(), &aliased, &[(&format!("media/{}/a.png", clip.0), b"later")]);
     let mut t = Session::default();
-    t.execute("essential.importTemplate", json!({"path": aliased.to_string_lossy()})).unwrap();
-    let media = dir.join("Aliased Media");
-    let path = t
-        .project
-        .items
-        .values()
-        .find_map(|it| match &it.kind {
-            effectcraft_project::ItemKind::Footage(f) => Some(f.path.clone()),
-            _ => None,
-        })
-        .expect("the imported footage");
-    assert!(std::path::Path::new(&path).starts_with(&media), "the footage points into the media folder: {path}");
-    assert!(std::path::Path::new(&path).is_file(), "{path}");
+    let items = t.project.items.len();
+    let e = t.execute("essential.importTemplate", json!({"path": aliased.to_string_lossy()})).unwrap_err().to_string();
+    assert!(!e.is_empty());
+    assert!(!dir.join("Aliased Media").exists(), "no media folder is written: {e}");
+    assert_eq!(t.project.items.len(), items, "nothing is imported");
 }
 
 #[test]
