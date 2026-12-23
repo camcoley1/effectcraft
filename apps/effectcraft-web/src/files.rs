@@ -628,6 +628,43 @@ impl Services for WebServices {
         }
         Ok(())
     }
+    /// The table has no folders: a new folder is a path no stored file has or lies under. The
+    /// name is checked and the files stored under one lock, so two publications never share a
+    /// folder. Like [`Services::store_file`]'s, the files go to browser storage only (no
+    /// download).
+    fn publish_folder(&self, parent: &str, name: &str, files: &[(&str, &[u8])]) -> std::io::Result<String> {
+        static PUBLISHING: Mutex<()> = Mutex::new(());
+        let plain = |c: &str| !c.is_empty() && c != "." && c != ".." && !c.contains('\\');
+        if !plain(name) || name.contains('/') || files.iter().any(|(rel, _)| !rel.split('/').all(plain)) {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "not a plain folder or file name"));
+        }
+        let _one = PUBLISHING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let taken: Vec<String> = list().into_iter().map(|(p, _)| p).collect();
+        for n in 1..=999u32 {
+            let named = if n == 1 { name.to_string() } else { format!("{name} ({n})") };
+            let folder = if parent.is_empty() || parent.ends_with('/') { format!("{parent}{named}") } else { format!("{parent}/{named}") };
+            let under = format!("{folder}/");
+            if taken.iter().any(|p| *p == folder || p.starts_with(&under)) {
+                continue;
+            }
+            for (i, (rel, data)) in files.iter().enumerate() {
+                if let Err(e) = self.store_file(&format!("{under}{rel}"), data) {
+                    for (stored, _) in &files[..i] {
+                        remove_stored(&format!("{under}{stored}"));
+                    }
+                    return Err(e);
+                }
+            }
+            return Ok(folder);
+        }
+        Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, format!("“{name}” and its numbered names up to (999) are all taken")))
+    }
+    fn remove_published_folder(&self, folder: &str, files: &[&str]) -> std::io::Result<()> {
+        for rel in files {
+            remove_stored(&format!("{folder}/{rel}"));
+        }
+        Ok(())
+    }
     /// The table's files in `dir` (picked and dropped files sit in `/`): picking or dropping a
     /// numbered file finds the other frames of its image sequence loaded before.
     fn list_dir(&self, dir: &str) -> Vec<String> {

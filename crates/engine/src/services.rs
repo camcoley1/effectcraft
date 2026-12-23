@@ -98,6 +98,21 @@ pub trait Services: Send + Sync {
         }
         self.write_file(path, data)
     }
+    /// Create a new folder in `parent` holding exactly `files` (each a `/`-separated path of plain
+    /// names inside it, and its bytes) and return the new folder's path: named `name`, or the
+    /// first free `name (2)`, `name (3)`… when something already has the name. Nothing that
+    /// exists is replaced or written to, and no link below `parent` is followed. On an error
+    /// nothing is left behind (or the error says what could not be removed). A host that cannot
+    /// do this refuses, so a caller never gets a partly written folder.
+    fn publish_folder(&self, _parent: &str, _name: &str, _files: &[(&str, &[u8])]) -> std::io::Result<String> {
+        Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "this host cannot create a new folder of files"))
+    }
+    /// Remove a folder [`Services::publish_folder`] returned: the `files` it was given, their
+    /// folders and the folder itself. Anything else found in it stays, with the folders holding
+    /// it, and the error says so. Files already gone are not an error.
+    fn remove_published_folder(&self, _folder: &str, _files: &[&str]) -> std::io::Result<()> {
+        Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "this host cannot remove a folder of files"))
+    }
     /// The files in folder `dir` (full paths; no folders, no hidden files), for image-sequence
     /// detection on import. Empty when it can't be read.
     fn list_dir(&self, dir: &str) -> Vec<String> {
@@ -201,6 +216,17 @@ impl Services for FsServices {
     }
     fn write_file(&self, path: &str, data: &[u8]) -> std::io::Result<()> {
         config::atomic_write(std::path::Path::new(path), data)
+    }
+    /// Written into a temporary folder next to the new one, then published by one rename that
+    /// fails if the name is taken ([`crate::folder_publish`] says what is atomic on each system).
+    #[cfg(not(target_arch = "wasm32"))]
+    fn publish_folder(&self, parent: &str, name: &str, files: &[(&str, &[u8])]) -> std::io::Result<String> {
+        crate::folder_publish::publish_with(std::path::Path::new(parent), name, files, &mut crate::folder_publish::write_all_synced, &mut |_| {})
+            .map(|p| p.to_string_lossy().into_owned())
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn remove_published_folder(&self, folder: &str, files: &[&str]) -> std::io::Result<()> {
+        crate::folder_publish::remove_published(std::path::Path::new(folder), files)
     }
 }
 

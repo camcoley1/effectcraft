@@ -896,9 +896,123 @@ fn export_template(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({"path": path, "name": name, "bytes": bytes.len(), "controls": eg.flat().len(), "items": deps.len()}))
 }
 
-/// Read a template's manifest and project (with media paths still archive-relative).
+/// The largest `.ectemplate` file read (`essential.importTemplate`, `essential.templateInfo`):
+/// 2 GiB. A template carries its media whole, a video among them, and the file is held in memory
+/// while it is read, with the entries unpacked from it next to it.
+pub const TEMPLATE_MAX_FILE: u64 = 2 << 30;
+/// The most entries a template may have: 100 000, so an image sequence of nearly an hour at
+/// 30 frames per second still fits.
+pub const TEMPLATE_MAX_ENTRIES: u64 = 100_000;
+/// The most bytes one template entry may unpack to: 2 GiB.
+pub const TEMPLATE_MAX_ENTRY: u64 = 2 << 30;
+/// The most bytes all of a template's entries may unpack to together: 2 GiB.
+pub const TEMPLATE_MAX_UNPACKED: u64 = 2 << 30;
+
+/// The most bytes a template's `manifest.json` may unpack to: 64 MiB. It is parsed into a JSON
+/// value, which can take many times its text's size in memory, so it gets a limit well below the
+/// one for media entries; a manifest that lists an hour-long image sequence is a few MiB.
+pub const TEMPLATE_MAX_MANIFEST: u64 = 64 << 20;
+/// The most bytes a template's `project.ecproj` may unpack to: 256 MiB, for the same reason.
+pub const TEMPLATE_MAX_PROJECT: u64 = 256 << 20;
+
+/// The limit for the entry `name` when it is one of the documents the template is parsed from
+/// ([`TEMPLATE_MAX_MANIFEST`], [`TEMPLATE_MAX_PROJECT`]), within `entry`.
+fn document_limit(name: &str, entry: u64) -> Option<u64> {
+    match name {
+        "manifest.json" => Some(TEMPLATE_MAX_MANIFEST.min(entry)),
+        "project.ecproj" => Some(TEMPLATE_MAX_PROJECT.min(entry)),
+        _ => None,
+    }
+}
+
+/// The limits a template is read within.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct TemplateLimits {
+    pub entries: u64,
+    pub entry: u64,
+    pub total: u64,
+}
+
+const TEMPLATE_LIMITS: TemplateLimits = TemplateLimits { entries: TEMPLATE_MAX_ENTRIES, entry: TEMPLATE_MAX_ENTRY, total: TEMPLATE_MAX_UNPACKED };
+
+/// A byte count as a limit is spoken of: `2 GiB`, `64 MiB`, `1000 bytes`.
+fn size_text(n: u64) -> String {
+    match n {
+        n if n >= 1 << 30 && n % (1 << 30) == 0 => format!("{} GiB", n >> 30),
+        n if n >= 1 << 20 && n % (1 << 20) == 0 => format!("{} MiB", n >> 20),
+        n => format!("{n} bytes"),
+    }
+}
+
+/// A template's file entries and their bytes, read within `limits`. The entry count is checked
+/// before the directory is read, and every entry's declared size, alone and added up, before any
+/// entry is unpacked; unpacking then stops at the same limits, so an entry that claims less than
+/// it holds is refused too. Two entries with one name, or with names that differ only by letter
+/// case (one file on macOS and Windows), and entries sharing their data refuse the template.
+/// Entries whose names leave the archive (`..`, absolute, a drive) are skipped, as before.
+pub(crate) fn template_entries(bytes: &[u8], limits: TemplateLimits) -> std::result::Result<Vec<(String, Vec<u8>)>, String> {
+    use craft_zip::Error as Z;
+    let zip_error = |e: Z| match e {
+        Z::TooManyEntries { declared, limit } => format!("the template has {declared} entries, more than the limit of {limit}"),
+        Z::EntryTooLarge { name, limit } if limit < limits.entry => format!("template entry `{name}` unpacks to more than the {limit} bytes it declares"),
+        Z::EntryTooLarge { name, limit } => format!("template entry `{name}` unpacks to more than the {} limit for one entry", size_text(limit)),
+        Z::BudgetSpent { name, limit } => {
+            format!("the template unpacks to more than the {} limit for all its entries together (at `{name}`)", size_text(limit))
+        }
+        Z::Entry { name, msg } => format!("template entry `{name}` cannot be read: {msg}"),
+        e => format!("not an EffectCraft template ({e})"),
+    };
+    let mut archive = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: limits.entries, max_total_bytes: limits.total }).map_err(zip_error)?;
+    if archive.has_duplicate_names() {
+        return Err("the template has two entries with the same name".into());
+    }
+    if archive.has_overlapping_files().map_err(zip_error)? {
+        return Err("the template has entries that share their data".into());
+    }
+    let mut by_case: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let mut total = 0u64;
+    let mut wanted = vec![];
+    for index in 0..archive.len() {
+        let Some(name) = archive.entry_name(index).map_err(zip_error)? else { continue };
+        if archive.entry_is_dir(index).map_err(zip_error)? != Some(false) {
+            continue;
+        }
+        if let Some(other) = by_case.insert(name.to_lowercase(), name.clone()) {
+            return Err(format!("the template has entries `{other}` and `{name}`, whose names differ only by letter case"));
+        }
+        let (size, _) = archive.entry_sizes(index).map_err(zip_error)?.unwrap_or_default();
+        if size > limits.entry {
+            return Err(format!("template entry `{name}` unpacks to {size} bytes, more than the {} limit for one entry", size_text(limits.entry)));
+        }
+        if let Some(limit) = document_limit(&name, limits.entry)
+            && size > limit
+        {
+            return Err(format!("template entry `{name}` unpacks to {size} bytes, more than the {} limit for it", size_text(limit)));
+        }
+        total = total.saturating_add(size);
+        if total > limits.total {
+            return Err(format!("the template unpacks to more than the {} limit for all its entries together", size_text(limits.total)));
+        }
+        wanted.push((index, name));
+    }
+    let mut out = Vec::with_capacity(wanted.len());
+    for (index, name) in wanted {
+        let max = document_limit(&name, limits.entry).unwrap_or(limits.entry);
+        if let Some(data) = archive.read_index(index, max).map_err(zip_error)? {
+            out.push((name, data));
+        }
+    }
+    Ok(out)
+}
+
+/// Read a template's manifest and project (with media paths still archive-relative), within the
+/// template limits ([`TEMPLATE_MAX_ENTRIES`], [`TEMPLATE_MAX_ENTRY`], [`TEMPLATE_MAX_UNPACKED`]).
 pub fn read_template(bytes: &[u8]) -> std::result::Result<(Value, Project, Vec<(String, Vec<u8>)>), String> {
-    let entries = effectcraft_lottie::zip::read_stored(bytes);
+    read_template_within(bytes, TEMPLATE_LIMITS)
+}
+
+pub(crate) fn read_template_within(bytes: &[u8], limits: TemplateLimits) -> std::result::Result<(Value, Project, Vec<(String, Vec<u8>)>), String> {
+    let entries = template_entries(bytes, limits)?;
     let get = |n: &str| entries.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
     let manifest: Value =
         serde_json::from_slice(&get("manifest.json").ok_or("not an EffectCraft template (no manifest.json)")?).map_err(|e| format!("manifest.json: {e}"))?;
@@ -914,6 +1028,18 @@ pub fn read_template(bytes: &[u8]) -> std::result::Result<(Value, Project, Vec<(
     // keeps its first value; read for listings and thumbnails too, so not said each time)
     let _static_channels = crate::upgrade_effects(&mut project);
     Ok((manifest, project, entries))
+}
+
+/// A template file's bytes, refused before they are read when the file is over
+/// [`TEMPLATE_MAX_FILE`].
+pub(crate) fn read_template_file(s: &Session, path: &str) -> Result<Vec<u8>> {
+    s.services.read_file_bounded(path, TEMPLATE_MAX_FILE).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::InvalidData {
+            EngineError::Other(format!("cannot read {path}: the template file is larger than the {} limit", size_text(TEMPLATE_MAX_FILE)))
+        } else {
+            EngineError::Other(format!("cannot read {path}: {e}"))
+        }
+    })
 }
 
 /// Where a template's `media/<item>/<file>` entry is written: `<media_dir>/<item>/<file>`.
@@ -932,27 +1058,70 @@ fn template_media_path(media_dir: &std::path::Path, entry: &str) -> Option<std::
     (out.parent().and_then(std::path::Path::parent) == Some(media_dir) && out.file_name() == Some(std::ffi::OsStr::new(file))).then_some(out)
 }
 
+/// A media entry's path inside the media folder, `<item>/<file>`, when [`template_media_path`]
+/// accepts it.
+fn template_media_file(entry: &str) -> Option<&str> {
+    let rel = entry.strip_prefix("media/")?;
+    template_media_path(std::path::Path::new("media"), entry).map(|_| rel)
+}
+
+/// Put the session back as it was before an import whose project edit went through and whose
+/// next step failed, as an atomic `engine.batch` does after a failing step.
+fn roll_back(s: &mut Session, before: (std::sync::Arc<Project>, crate::History, crate::EditorState), saved: (std::sync::Arc<Project>, u64), events: usize) {
+    let edited = crate::commands::text_edit::active_editor_snapshot(s);
+    let interim_revision = s.ime_revision;
+    if s.saved_baseline_generation == saved.1 {
+        s.saved_project = saved.0;
+    }
+    (s.project, s.history, s.state) = before;
+    s.events.truncate(events);
+    s.sanitize_after_replacement(edited.as_ref());
+    s.ime_revision = s.ime_revision.max(interim_revision);
+    s.plugin_instances_stale();
+    s.bump();
+}
+
 fn import_template(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "essential.importTemplate";
     let path = str_p(p, "path").ok_or_else(|| bad(C, "missing `path` (.ectemplate)"))?.to_string();
-    let bytes = s.services.read_file(&path).map_err(|e| EngineError::Other(format!("cannot read {path}: {e}")))?;
+    let bytes = read_template_file(s, &path)?;
     let (manifest, mut sub, entries) = read_template(&bytes).map_err(|e| bad(C, e))?;
+    drop(bytes);
     let name = manifest.get("name").and_then(Value::as_str).unwrap_or("Template").to_string();
     let tcomp = manifest.get("comp").and_then(Value::as_u64).map(ItemId).ok_or_else(|| bad(C, "manifest has no `comp`"))?;
-    // Media next to the template: `<dir>/<stem> Media/<item>/<file>`.
+    // Media next to the template, in a new folder: `<dir>/<stem> Media/<item>/<file>`, or
+    // `<stem> Media (2)` and so on when that name is taken. Entries that are not
+    // `media/<digits>/<plain file name>` are skipped, as before.
     let pp = std::path::Path::new(&path);
-    let dir = pp.parent().map(|d| d.to_path_buf()).unwrap_or_default();
+    let dir = pp.parent().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
     let stem = pp.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Template".into());
-    let media_dir = dir.join(format!("{stem} Media"));
-    let mut written = std::collections::HashMap::new();
-    for (k, v) in entries.iter().filter(|(k, _)| k.starts_with("media/")) {
-        let Some(out) = template_media_path(&media_dir, k) else { continue };
-        if let Some(parent) = out.parent() {
-            let _ = std::fs::create_dir_all(parent);
+    let media: Vec<(&str, &str, &[u8])> = entries.iter().filter_map(|(k, v)| template_media_file(k).map(|rel| (k.as_str(), rel, v.as_slice()))).collect();
+    let files: Vec<(&str, &[u8])> = media.iter().map(|(_, rel, v)| (*rel, *v)).collect();
+    let rels: Vec<&str> = media.iter().map(|(_, rel, _)| *rel).collect();
+    let folder = if media.is_empty() {
+        None
+    } else {
+        // Writing the media is writing files: a script may do it only when it may write files.
+        s.refuse_script_write(&std::path::Path::new(&dir).join(format!("{stem} Media")).to_string_lossy())?;
+        let folder = s
+            .services
+            .publish_folder(&dir, &format!("{stem} Media"), &files)
+            .map_err(|e| bad(C, format!("cannot write the template's media next to {path}: {e}; nothing was imported")))?;
+        Some(folder)
+    };
+    // Undo what the import wrote when a later step fails.
+    let unpublish = |s: &Session, e: EngineError| -> EngineError {
+        let Some(folder) = &folder else { return e };
+        match s.services.remove_published_folder(folder, &rels) {
+            Ok(()) => EngineError::Other(format!("{e}; the template was not imported and its media folder {folder} was removed")),
+            Err(r) => EngineError::Other(format!("{e}; the template was not imported, and its media folder {folder} could not be removed: {r}")),
         }
-        let out_s = out.to_string_lossy().to_string();
-        if s.services.write_file(&out_s, v).is_ok() {
-            written.insert(k.clone(), out_s);
+    };
+    let mut written = std::collections::HashMap::new();
+    if let Some(folder) = &folder {
+        for (k, rel, _) in &media {
+            let out = rel.split('/').fold(std::path::PathBuf::from(folder), |p, c| p.join(c));
+            written.insert(k.to_string(), out.to_string_lossy().to_string());
         }
     }
     for it in sub.items.values_mut() {
@@ -971,7 +1140,10 @@ fn import_template(s: &mut Session, p: &Value) -> Result<Value> {
     let base = s.project.next_id;
     essential::offset_ids(&mut sub, base);
     let new_comp = ItemId(tcomp.0 + base);
-    let ids = s.edit("Import Template", None, |proj, st| {
+    let before = (s.project.clone(), s.history.clone(), s.state.clone());
+    let saved = (s.saved_project.clone(), s.saved_baseline_generation);
+    let events = s.events.len();
+    let ids = match s.edit("Import Template", None, |proj, st| {
         let folder = proj.add_item(&name, effectcraft_color::Label::Yellow, None, ItemKind::Folder);
         let mut ids = vec![];
         for (id, mut it) in std::mem::take(&mut sub.items) {
@@ -985,15 +1157,26 @@ fn import_template(s: &mut Session, p: &Value) -> Result<Value> {
         proj.fix_next_id();
         st.project_selection = vec![new_comp];
         Ok(ids)
-    })?;
+    }) {
+        Ok(ids) => ids,
+        // A failed edit leaves the session as it was.
+        Err(e) => return Err(unpublish(s, e)),
+    };
     let mut layer = Value::Null;
     let mut instance = Value::Null;
     if let Some(cid) = target
         && s.project.comp(cid).is_some()
     {
-        let r = s.execute("layer.addItem", json!({"comp": cid.0, "item": new_comp.0, "time": 0.0}))?;
-        layer = r["layer"].clone();
-        instance = r["instance"].clone();
+        match s.execute("layer.addItem", json!({"comp": cid.0, "item": new_comp.0, "time": 0.0})) {
+            Ok(r) => {
+                layer = r["layer"].clone();
+                instance = r["instance"].clone();
+            }
+            Err(e) => {
+                roll_back(s, before, saved, events);
+                return Err(unpublish(s, e));
+            }
+        }
     }
     s.toast(format!("Imported template “{name}”"));
     let mut out = json!({"comp": new_comp.0, "items": ids, "layer": layer, "name": name});
@@ -1006,7 +1189,7 @@ fn import_template(s: &mut Session, p: &Value) -> Result<Value> {
 /// Read a template's manifest without importing it (Essential Graphics / agents).
 fn template_info(s: &mut Session, p: &Value) -> Result<Value> {
     let path = str_p(p, "path").ok_or_else(|| bad("essential.templateInfo", "missing `path`"))?;
-    let bytes = s.services.read_file(path).map_err(|e| EngineError::Other(format!("cannot read {path}: {e}")))?;
+    let bytes = read_template_file(s, path)?;
     let (manifest, _, _) = read_template(&bytes).map_err(|e| bad("essential.templateInfo", e))?;
     Ok(manifest)
 }
@@ -1114,4 +1297,84 @@ pub fn specs() -> Vec<CommandSpec> {
         query!("essential.instance", "Essential Properties of a precomp layer", "{instance? | layer}", instance_json),
         query!("essential.templateInfo", "Read a template's manifest", "{path}", template_info),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{TemplateLimits, read_template_within, template_entries};
+    use crate::Session;
+
+    /// An exported template's bytes and the size its file entries unpack to.
+    fn exported() -> (Vec<u8>, usize, u64) {
+        let dir = crate::tests::out_dir("ectemplate-limits");
+        let mut s = Session::default();
+        s.execute("comp.new", json!({"name": "Card", "width": 16, "height": 16, "frameRate": 30, "duration": 1})).unwrap();
+        let solid = s.execute("layer.newSolid", json!({"name": "BG", "color": "#ffffff"})).unwrap()["layer"].as_u64().unwrap();
+        s.execute("essential.addProperty", json!({"layer": solid, "path": "transform/opacity"})).unwrap();
+        let path = dir.join("L.ectemplate");
+        s.execute("essential.exportTemplate", json!({"path": path.to_string_lossy()})).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let entries = effectcraft_lottie::zip::read_stored(&bytes);
+        let total = entries.iter().map(|(_, v)| v.len() as u64).sum();
+        (bytes, entries.len(), total)
+    }
+
+    /// Each limit applies at its value and not below: one entry too many, one entry larger than
+    /// the limit for one, or all of them together larger than theirs refuses the template, and
+    /// says which limit it was.
+    #[test]
+    fn each_template_limit_refuses_what_is_over_it() {
+        let (bytes, count, total) = exported();
+        let largest = effectcraft_lottie::zip::read_stored(&bytes).iter().map(|(_, v)| v.len() as u64).max().unwrap();
+        let fits = TemplateLimits { entries: count as u64, entry: largest, total };
+        assert!(read_template_within(&bytes, fits).is_ok());
+        let over = [
+            (TemplateLimits { entries: count as u64 - 1, ..fits }, "entries"),
+            (TemplateLimits { entry: largest - 1, ..fits }, "for one entry"),
+            (TemplateLimits { total: total - 1, ..fits }, "all its entries together"),
+        ];
+        for (limits, says) in over {
+            let e = read_template_within(&bytes, limits).unwrap_err();
+            assert!(e.contains(says), "{limits:?}: {e}");
+        }
+        assert_eq!(template_entries(&bytes, fits).unwrap().len(), count);
+    }
+
+    /// The project edit itself failing after the media was published (here: a ScriptUI render
+    /// is waiting, which refuses edits) removes the media and leaves the session as it was.
+    #[test]
+    fn a_failed_project_edit_removes_the_published_media() {
+        let dir = crate::tests::out_dir("ectemplate-edit-fails");
+        let src = dir.join("clip.png");
+        std::fs::write(&src, b"clip").unwrap();
+        let mut s = Session::default();
+        s.execute("comp.new", json!({"name": "Card", "width": 16, "height": 16, "frameRate": 30, "duration": 1})).unwrap();
+        let card = s.active_comp_id().unwrap();
+        let foot = effectcraft_project::Footage {
+            path: src.to_string_lossy().into(),
+            kind: effectcraft_project::FootageKind::Still,
+            width: 16,
+            height: 16,
+            has_video: true,
+            ..Default::default()
+        };
+        let item = s.edit("x", None, |p, _| Ok(p.add_item("clip.png", Default::default(), None, effectcraft_project::ItemKind::Footage(foot)))).unwrap();
+        let layer = s.execute("layer.addItem", json!({"comp": card.0, "item": item.0})).unwrap()["layer"].as_u64().unwrap();
+        s.execute("essential.addMedia", json!({"layer": layer})).unwrap();
+        let path = dir.join("E.ectemplate");
+        s.execute("essential.exportTemplate", json!({"comp": card.0, "path": path.to_string_lossy()})).unwrap();
+        std::fs::remove_file(&src).unwrap();
+        assert!(effectcraft_lottie::zip::read_stored(&std::fs::read(&path).unwrap()).iter().any(|(n, _)| n.starts_with("media/")));
+
+        let mut t = Session::default();
+        let (project, undo) = (t.project.to_json(), t.history.undo.len());
+        t.script_ui.render_host = Some(1);
+        let e = super::import_template(&mut t, &json!({"path": path.to_string_lossy()})).unwrap_err().to_string();
+        assert!(e.contains("removed"), "{e}");
+        assert_eq!((t.project.to_json(), t.history.undo.len()), (project, undo));
+        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        assert_eq!(left, ["E.ectemplate"]);
+    }
 }
