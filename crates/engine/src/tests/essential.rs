@@ -1118,3 +1118,24 @@ fn template_documents_that_unpack_past_their_limits_are_refused() {
     }
 }
 
+/// Importing a template with media writes files, so a script may do it only when it may write
+/// files (Settings ▸ Scripting & Expressions ▸ Allow Scripts to Write Files): otherwise the
+/// import is refused and nothing is written. From the user, and from a permitted script, it
+/// imports.
+#[test]
+fn template_media_import_respects_script_write_permission() {
+    let dir = out_dir("ectemplate-script-write");
+    let (path, _, _) = template_with_media(&dir);
+    let params = json!({"path": path.to_string_lossy()});
+    let mut t = import_target();
+    let (files, state) = (files_below(&dir), import_state(&t));
+    let e = t.execute_for_script("essential.importTemplate", params.clone()).unwrap_err().to_string();
+    assert!(e.contains("Allow Scripts to Write Files"), "{e}");
+    assert_eq!(files_below(&dir), files, "nothing written");
+    assert!(import_state(&t) == state, "the project changed");
+    t.prefs.scripting.allow_scripts_write_files = true;
+    t.execute_for_script("essential.importTemplate", params.clone()).unwrap();
+    assert_eq!(files_below(&dir.join("T Media")).len(), 3);
+    import_target().execute("essential.importTemplate", params).unwrap();
+    assert_eq!(files_below(&dir.join("T Media (2)")).len(), 3);
+}

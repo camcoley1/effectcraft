@@ -554,7 +554,7 @@ fn read_user(s: &Session, file: &str) -> Result<Vec<u8>> {
     check_name(file)?;
     let cfg = s.config.as_ref().ok_or_else(|| bad("templates", "no settings store: user templates are unavailable"))?;
     match user_dir(s) {
-        Some(d) => s.services.read_file(&d.join(file).to_string_lossy()).map_err(|e| EngineError::Other(format!("cannot read template {file}: {e}"))),
+        Some(d) => crate::commands::essential::read_template_file(s, &d.join(file).to_string_lossy()),
         None => cfg
             .read(&format!("{TEMPLATES_DIR}/{file}"))
             .and_then(|t| effectcraft_track::roto::rle::base64_decode(&t))
@@ -628,7 +628,7 @@ type Opened = (Project, String, Vec<(String, Vec<u8>)>);
 
 fn project_of(s: &Session, id: Option<&str>, path: Option<&str>) -> Result<Opened> {
     if let Some(path) = path {
-        let bytes = s.services.read_file(path).map_err(|e| EngineError::Other(format!("cannot read {path}: {e}")))?;
+        let bytes = crate::commands::essential::read_template_file(s, path)?;
         let (m, p, e) = read_template(&bytes).map_err(|e| bad("templates.create", e))?;
         return Ok((p, str_of(&m, "name"), e));
     }
@@ -765,9 +765,11 @@ fn extract_footage(s: &Session, proj: &mut Project, entries: &[(String, Vec<u8>)
         // They are compared the way a filesystem might: `CLIP.png` is `clip.png` on a
         // case-insensitive volume (Windows and macOS as they come), and Win32 drops a trailing
         // dot or space, so `a.png.` is `a.png` there. The name written stays as it is.
+        // A file already in `dir` (the user's, or an earlier project's) is a taken name too: it is
+        // never replaced.
         let mut name = file.clone();
         let n = next.entry((item, same_file_key(&file))).or_insert(0usize);
-        while !used.insert(same_file_key(&name)) {
+        while !used.insert(same_file_key(&name)) || s.services.exists(&format!("{dir}/{name}")) {
             *n += 1;
             name = if *n == 1 { format!("{item}-{file}") } else { format!("{item}-{n}-{file}") };
         }
@@ -821,6 +823,8 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
     let mut footage = vec![];
     if entries.iter().any(|(k, _)| k.starts_with("media/")) {
         let dir = footage_dir(s, &name, str_p(p, "footageDir"), project_path);
+        // Extracting the footage is writing files: a script may do it only when it may write files.
+        s.refuse_script_write(&dir)?;
         footage = extract_footage(s, &mut proj, &entries, &dir)?;
     }
     let cid = main_comp(&proj);
@@ -1257,5 +1261,85 @@ mod tests {
         assert_eq!(file_name_for(""), "Template.ectemplate");
         assert!(!file_name_for("...").starts_with('.'));
         assert!(check_name("../x").is_err());
+    }
+}
+
+/// Review R5: reading and extracting templates for the Home screen commands.
+#[cfg(test)]
+mod safety_tests {
+    use super::*;
+    use crate::config::DirConfig;
+
+    /// A session with a settings folder in `root`, and a user template `T.ectemplate` there whose
+    /// footage `still.png` (bytes `template`) is embedded.
+    fn user_template_with_footage(root: &std::path::Path) -> Session {
+        let media = root.join("media");
+        std::fs::create_dir_all(&media).unwrap();
+        let still = media.join("still.png");
+        std::fs::write(&still, b"template").unwrap();
+        let mut s = Session { config: Some(Arc::new(DirConfig::new(root.join("config")))), ..Default::default() };
+        s.execute("templates.create", json!({"id": "lower-third"})).unwrap();
+        let f = effectcraft_project::Footage { path: still.to_string_lossy().into(), width: 4, height: 4, has_video: true, ..Default::default() };
+        Arc::make_mut(&mut s.project).add_item("Still", effectcraft_color::Label::Aqua, None, effectcraft_project::ItemKind::Footage(f));
+        assert_eq!(s.execute("templates.saveAs", json!({"name": "T"})).unwrap()["embedded"], 1);
+        std::fs::remove_file(&still).unwrap();
+        s
+    }
+
+    fn still_path(s: &Session) -> String {
+        s.project.items.values().find(|i| i.name == "Still").and_then(|i| if let effectcraft_project::ItemKind::Footage(f) = &i.kind { Some(f.path.clone()) } else { None }).unwrap()
+    }
+
+    /// A template file over the read limit is refused from its length, before it is read, by every
+    /// command that reads one: by path and as a user template.
+    #[test]
+    fn template_files_over_the_read_limit_are_refused_before_they_are_read() {
+        let root = tempfile::tempdir().unwrap();
+        let templates = root.path().join("config").join(TEMPLATES_DIR);
+        std::fs::create_dir_all(&templates).unwrap();
+        let huge = templates.join("Huge.ectemplate");
+        std::fs::File::create(&huge).unwrap().set_len(crate::commands::essential::TEMPLATE_MAX_FILE + 1).unwrap();
+        let mut s = Session { config: Some(Arc::new(DirConfig::new(root.path().join("config")))), ..Default::default() };
+        let calls = [
+            ("templates.create", json!({"path": huge.to_string_lossy()})),
+            ("templates.create", json!({"id": "user/Huge.ectemplate"})),
+            ("templates.thumbnail", json!({"id": "user/Huge.ectemplate"})),
+        ];
+        for (id, params) in calls {
+            let e = s.execute(id, params.clone()).unwrap_err().to_string();
+            assert!(e.contains("2 GiB"), "{id} {params}: {e}");
+        }
+    }
+
+    /// Creating a project from a template never replaces a file already in the footage folder:
+    /// the extracted footage takes another name, and the project points at it.
+    #[test]
+    fn creating_from_a_template_never_replaces_a_file_in_the_footage_folder() {
+        let root = tempfile::tempdir().unwrap();
+        let mut s = user_template_with_footage(root.path());
+        let mine = root.path().join("mine");
+        std::fs::create_dir_all(&mine).unwrap();
+        std::fs::write(mine.join("still.png"), b"mine").unwrap();
+        s.execute("templates.create", json!({"id": "user/T.ectemplate", "footageDir": mine.to_string_lossy()})).unwrap();
+        assert_eq!(std::fs::read(mine.join("still.png")).unwrap(), b"mine");
+        let extracted = still_path(&s);
+        assert_ne!(std::path::Path::new(&extracted), mine.join("still.png"));
+        assert_eq!(std::fs::read(&extracted).unwrap(), b"template");
+    }
+
+    /// Extracting a template's footage writes files, so a script may do it only when it may write
+    /// files; otherwise nothing is written.
+    #[test]
+    fn creating_from_a_template_respects_script_write_permission() {
+        let root = tempfile::tempdir().unwrap();
+        let mut s = user_template_with_footage(root.path());
+        let out = root.path().join("out");
+        let params = json!({"id": "user/T.ectemplate", "footageDir": out.to_string_lossy()});
+        let e = s.execute_for_script("templates.create", params.clone()).unwrap_err().to_string();
+        assert!(e.contains("Allow Scripts to Write Files"), "{e}");
+        assert!(!out.exists(), "nothing written");
+        s.prefs.scripting.allow_scripts_write_files = true;
+        s.execute_for_script("templates.create", params).unwrap();
+        assert_eq!(std::fs::read(out.join("still.png")).unwrap(), b"template");
     }
 }

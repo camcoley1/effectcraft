@@ -1032,7 +1032,7 @@ pub(crate) fn read_template_within(bytes: &[u8], limits: TemplateLimits) -> std:
 
 /// A template file's bytes, refused before they are read when the file is over
 /// [`TEMPLATE_MAX_FILE`].
-fn read_template_file(s: &Session, path: &str) -> Result<Vec<u8>> {
+pub(crate) fn read_template_file(s: &Session, path: &str) -> Result<Vec<u8>> {
     s.services.read_file_bounded(path, TEMPLATE_MAX_FILE).map_err(|e| {
         if e.kind() == std::io::ErrorKind::InvalidData {
             EngineError::Other(format!("cannot read {path}: the template file is larger than the {} limit", size_text(TEMPLATE_MAX_FILE)))
@@ -1101,6 +1101,8 @@ fn import_template(s: &mut Session, p: &Value) -> Result<Value> {
     let folder = if media.is_empty() {
         None
     } else {
+        // Writing the media is writing files: a script may do it only when it may write files.
+        s.refuse_script_write(&std::path::Path::new(&dir).join(format!("{stem} Media")).to_string_lossy())?;
         let folder = s
             .services
             .publish_folder(&dir, &format!("{stem} Media"), &files)
