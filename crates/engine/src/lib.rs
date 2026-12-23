@@ -10,6 +10,8 @@
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+#[cfg(feature = "sidecar")]
+pub mod ai;
 mod analysis;
 mod background;
 pub mod cmd;
@@ -298,6 +300,13 @@ pub struct Session {
     /// Finished tasks, newest last (Progress panel, `jobs.list`).
     pub job_log: Vec<jobs::JobRecord>,
     pub next_task_id: u64,
+    /// The AI helper client (feature `sidecar`): `ai.status` and `ai.connect` install the real
+    /// one, tests a fake.
+    #[cfg(feature = "sidecar")]
+    pub sidecar: Option<Arc<dyn effectcraft_sidecar::SidecarClient>>,
+    /// The AI helper handshake (feature `sidecar`), see [`ai`].
+    #[cfg(feature = "sidecar")]
+    pub ai: ai::AiState,
     /// The running Learn tutorial (Home ▸ Learn), see [`learn`].
     pub learn: Option<learn::Progress>,
     /// Track footage availability automatically, after File ▸ Open ([`footage_check`]) and in
@@ -532,6 +541,10 @@ impl Default for Session {
             tasks: vec![],
             job_log: vec![],
             next_task_id: 1,
+            #[cfg(feature = "sidecar")]
+            sidecar: None,
+            #[cfg(feature = "sidecar")]
+            ai: Default::default(),
             learn: None,
             check_footage_on_open: false,
             stored_paths: Default::default(),

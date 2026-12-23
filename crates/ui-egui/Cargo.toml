@@ -65,6 +65,9 @@ wasm-bindgen-futures = "0.4"
 # examples (`snapshot` shots are deterministic English unless a step sets a language) and
 # workspace test builds of the apps (`cargo test --workspace`).
 test-support = []
+# The AI helper connection (`ai.*`, Effect ▸ Connect AI Helper) from the engine's `sidecar`
+# feature: handshakes run off the UI thread. Off by default.
+sidecar = ["effectcraft-engine/sidecar"]
 
 [dev-dependencies]
 # This crate's own integration tests build it with `test-support` (see `[features]`).

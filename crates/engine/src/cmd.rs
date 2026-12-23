@@ -262,6 +262,10 @@ pub fn command_specs() -> &'static [CommandSpec] {
         v.extend(crate::learn::specs());
         v.extend(crate::templates::specs());
         v.extend(crate::preview::specs());
+        #[cfg(feature = "sidecar")]
+        v.extend(crate::ai::specs());
+        #[cfg(feature = "sidecar")]
+        v.extend(crate::ai::captions::specs());
         v
     })
 }
