@@ -78,7 +78,19 @@ fn transition_preset_by_name_and_bad_input() {
 #[test]
 fn preset_catalogue_is_unique_and_categorised() {
     let all = crate::animation_presets();
-    let known = ["Transitions", "Backgrounds", "Behaviors"];
+    let known = [
+        "Transitions",
+        "Backgrounds",
+        "Behaviors",
+        "Shapes",
+        "Synthetics",
+        "Social Hooks",
+        "Social Lower Thirds",
+        "Social Call-outs",
+        "Social Follow Cards",
+        "Social Progress Bars",
+        "Social Captions",
+    ];
     let mut ids = std::collections::HashSet::new();
     let mut names = std::collections::HashSet::new();
     for (id, name, cat) in &all {
@@ -155,5 +167,46 @@ fn every_behavior_preset_applies_and_undoes() {
         s.execute("edit.redo", json!({})).unwrap();
         assert_eq!(driven(&s), applied, "{id}: redo restores the expression");
         s.execute("edit.undo", json!({})).unwrap();
+    }
+}
+
+/// The generated packs (`tools/presets`) keep the library at around 250 presets across the
+/// existing and new categories, each with a description, and nothing in them is a duplicate.
+#[test]
+fn generated_packs_fill_every_category() {
+    let all = crate::animation_presets();
+    let n = |c: &str| all.iter().filter(|(_, _, k)| k == c).count();
+    let social: usize = all.iter().filter(|(_, _, k)| k.starts_with("Social ")).count();
+    assert!(n("Transitions") >= 45 && n("Shapes") >= 25 && n("Synthetics") >= 25 && social >= 50, "{all:?}");
+    assert!(all.len() + crate::text_presets().len() >= 230, "{} built-in and {} text presets", all.len(), crate::text_presets().len());
+    assert!(crate::text_presets().len() >= 35);
+    let mut s = Session::default();
+    let list = s.execute("anim.builtinPresets", json!({})).unwrap();
+    for p in list.as_array().unwrap() {
+        assert!(p["description"].as_str().is_some_and(|d| d.len() > 12), "{}: needs a description", p["id"]);
+    }
+    for p in s.execute("text.presets", json!({})).unwrap().as_array().unwrap() {
+        assert!(p["description"].as_str().is_some_and(|d| d.len() > 12), "{}: needs a description", p["id"]);
+    }
+}
+
+/// Every built-in and text preset has a thumbnail rectangle inside the atlas PNG, and the
+/// rectangles of different presets do not overlap.
+#[test]
+fn every_preset_has_a_thumbnail_in_the_atlas() {
+    let png = crate::preset_thumbnail_atlas();
+    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+    let (aw, ah) = (u32::from_be_bytes([png[16], png[17], png[18], png[19]]), u32::from_be_bytes([png[20], png[21], png[22], png[23]]));
+    let mut rects: Vec<(String, [u32; 4])> = Vec::new();
+    let ids = crate::animation_presets().into_iter().map(|(id, ..)| id).chain(crate::text_presets().into_iter().map(|(id, _)| id));
+    for id in ids {
+        let r = crate::preset_thumbnail(&id).unwrap_or_else(|| panic!("{id}: no thumbnail"));
+        assert!(r[2] > 16 && r[3] > 16, "{id}: thumbnail is tiny {r:?}");
+        assert!(r[0] + r[2] <= aw && r[1] + r[3] <= ah, "{id}: thumbnail {r:?} lies outside the {aw}x{ah} atlas");
+        for (other, o) in &rects {
+            let apart = r[0] + r[2] <= o[0] || o[0] + o[2] <= r[0] || r[1] + r[3] <= o[1] || o[1] + o[3] <= r[1];
+            assert!(apart, "{id} and {other} share atlas pixels");
+        }
+        rects.push((id, r));
     }
 }

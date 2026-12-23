@@ -281,6 +281,16 @@ pub fn builtin_preset_list() -> Vec<(String, String, String)> {
     anim_presets::preset_names()
 }
 
+/// The thumbnail atlas PNG of the animation and text presets.
+pub fn builtin_thumbnail_atlas() -> &'static [u8] {
+    anim_presets::THUMBNAILS_PNG
+}
+
+/// A preset's `[x, y, w, h]` rectangle in the thumbnail atlas.
+pub fn builtin_thumbnail(id: &str) -> Option<[u32; 4]> {
+    anim_presets::preset_thumbnail(id)
+}
+
 pub fn find(id: &str) -> Option<&'static CommandSpec> {
     // Every command execution looks its spec up: index the ~2,000 ids once.
     static INDEX: OnceLock<std::collections::HashMap<&'static str, usize>> = OnceLock::new();
@@ -298,6 +308,16 @@ pub fn find(id: &str) -> Option<&'static CommandSpec> {
 /// Text animation presets: (id, name), for menus.
 pub fn text_presets() -> Vec<(String, String)> {
     commands::text_preset_list()
+}
+
+/// The thumbnail atlas PNG of all animation and text presets.
+pub fn preset_thumbnail_atlas() -> &'static [u8] {
+    commands::builtin_thumbnail_atlas()
+}
+
+/// A preset's `[x, y, w, h]` rectangle in [`preset_thumbnail_atlas`], by preset id.
+pub fn preset_thumbnail(id: &str) -> Option<[u32; 4]> {
+    commands::builtin_thumbnail(id)
 }
 
 /// Built-in animation presets (Effects & Presets ▸ * Animation Presets): (id, name, category).

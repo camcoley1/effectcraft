@@ -1,0 +1,2410 @@
+{
+  "cell": 128,
+  "columns": 16,
+  "format": "effectcraft.presetThumbnails/1",
+  "thumbnails": [
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "fadeIn",
+      "name": "Fade In",
+      "w": 128,
+      "x": 0,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "fadeOut",
+      "name": "Fade Out",
+      "w": 128,
+      "x": 128,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "wipeInFromLeft",
+      "name": "Wipe In from Left",
+      "w": 128,
+      "x": 256,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "wipeInFromRight",
+      "name": "Wipe In from Right",
+      "w": 128,
+      "x": 384,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "wipeInFromTop",
+      "name": "Wipe In from Top",
+      "w": 128,
+      "x": 512,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "wipeInFromBottom",
+      "name": "Wipe In from Bottom",
+      "w": 128,
+      "x": 640,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "diagonalSweepIn",
+      "name": "Diagonal Sweep In",
+      "w": 128,
+      "x": 768,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "wipeOutToRight",
+      "name": "Wipe Out to Right",
+      "w": 128,
+      "x": 896,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "clockReveal",
+      "name": "Clock Reveal",
+      "w": 128,
+      "x": 1024,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "fanOpen",
+      "name": "Fan Open",
+      "w": 128,
+      "x": 1152,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "clockWipeOut",
+      "name": "Clock Wipe Out",
+      "w": 128,
+      "x": 1280,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "blindsOpen",
+      "name": "Blinds Open",
+      "w": 128,
+      "x": 1408,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "slatsDown",
+      "name": "Slats Down",
+      "w": 128,
+      "x": 1536,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "blindsClose",
+      "name": "Blinds Close",
+      "w": 128,
+      "x": 1664,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "pixelDissolveIn",
+      "name": "Pixel Dissolve In",
+      "w": 128,
+      "x": 1792,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "mosaicFadeIn",
+      "name": "Mosaic Fade In",
+      "w": 128,
+      "x": 1920,
+      "y": 28
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "pixelDissolveOut",
+      "name": "Pixel Dissolve Out",
+      "w": 128,
+      "x": 0,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "cardFlipIn",
+      "name": "Card Flip In",
+      "w": 128,
+      "x": 128,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "cardFlipOut",
+      "name": "Card Flip Out",
+      "w": 128,
+      "x": 256,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "gridDoorsIn",
+      "name": "Grid Doors In",
+      "w": 128,
+      "x": 384,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "lensPopIn",
+      "name": "Lens Pop In",
+      "w": 128,
+      "x": 512,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "lineSweepIn",
+      "name": "Line Sweep In",
+      "w": 128,
+      "x": 640,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "jawsCloseIn",
+      "name": "Jaws Close In",
+      "w": 128,
+      "x": 768,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "sweepInFromTopLeft",
+      "name": "Sweep In from Top Left",
+      "w": 128,
+      "x": 896,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "sweepInFromTopRight",
+      "name": "Sweep In from Top Right",
+      "w": 128,
+      "x": 1024,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "sweepInFromBottomRight",
+      "name": "Sweep In from Bottom Right",
+      "w": 128,
+      "x": 1152,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "hardWipeInFromLeft",
+      "name": "Hard Wipe In from Left",
+      "w": 128,
+      "x": 1280,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "hardWipeInFromRight",
+      "name": "Hard Wipe In from Right",
+      "w": 128,
+      "x": 1408,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "hardWipeInFromTop",
+      "name": "Hard Wipe In from Top",
+      "w": 128,
+      "x": 1536,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "hardWipeInFromBottom",
+      "name": "Hard Wipe In from Bottom",
+      "w": 128,
+      "x": 1664,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "wipeOutToLeft",
+      "name": "Wipe Out to Left",
+      "w": 128,
+      "x": 1792,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "wipeOutToTop",
+      "name": "Wipe Out to Top",
+      "w": 128,
+      "x": 1920,
+      "y": 156
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "wipeOutToBottom",
+      "name": "Wipe Out to Bottom",
+      "w": 128,
+      "x": 0,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "clockRevealCounterclockwise",
+      "name": "Clock Reveal Counterclockwise",
+      "w": 128,
+      "x": 128,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "clockRevealFromTheRight",
+      "name": "Clock Reveal from the Right",
+      "w": 128,
+      "x": 256,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "clockRevealFromTheLeft",
+      "name": "Clock Reveal from the Left",
+      "w": 128,
+      "x": 384,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "clockWipeOutCounterclockwise",
+      "name": "Clock Wipe Out Counterclockwise",
+      "w": 128,
+      "x": 512,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "fineBlindsIn",
+      "name": "Fine Blinds In",
+      "w": 128,
+      "x": 640,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "wideBlindsIn",
+      "name": "Wide Blinds In",
+      "w": 128,
+      "x": 768,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "diagonalBlindsIn",
+      "name": "Diagonal Blinds In",
+      "w": 128,
+      "x": 896,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "blindsOut",
+      "name": "Blinds Out",
+      "w": 128,
+      "x": 1024,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "bigBlocksIn",
+      "name": "Big Blocks In",
+      "w": 128,
+      "x": 1152,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "tinyBlocksIn",
+      "name": "Tiny Blocks In",
+      "w": 128,
+      "x": 1280,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "wideTilesIn",
+      "name": "Wide Tiles In",
+      "w": 128,
+      "x": 1408,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "tallTilesIn",
+      "name": "Tall Tiles In",
+      "w": 128,
+      "x": 1536,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "bigBlocksOut",
+      "name": "Big Blocks Out",
+      "w": 128,
+      "x": 1664,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "gridRectanglesIn",
+      "name": "Grid Rectangles In",
+      "w": 128,
+      "x": 1792,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "radialGridIn",
+      "name": "Radial Grid In",
+      "w": 128,
+      "x": 1920,
+      "y": 284
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "bigDoorsIn",
+      "name": "Big Doors In",
+      "w": 128,
+      "x": 0,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "steepLineSweepIn",
+      "name": "Steep Line Sweep In",
+      "w": 128,
+      "x": 128,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "spikeWipeIn",
+      "name": "Spike Wipe In",
+      "w": 128,
+      "x": 256,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "waveWipeIn",
+      "name": "Wave Wipe In",
+      "w": 128,
+      "x": 384,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "spikeWipeOut",
+      "name": "Spike Wipe Out",
+      "w": 128,
+      "x": 512,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "lensPopOut",
+      "name": "Lens Pop Out",
+      "w": 128,
+      "x": 640,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "zoomFadeIn",
+      "name": "Zoom Fade In",
+      "w": 128,
+      "x": 768,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "zoomFadeOut",
+      "name": "Zoom Fade Out",
+      "w": 128,
+      "x": 896,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "dropSettleIn",
+      "name": "Drop Settle In",
+      "w": 128,
+      "x": 1024,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "spinPopIn",
+      "name": "Spin Pop In",
+      "w": 128,
+      "x": 1152,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "spinAwayOut",
+      "name": "Spin Away Out",
+      "w": 128,
+      "x": 1280,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "squashPopIn",
+      "name": "Squash Pop In",
+      "w": 128,
+      "x": 1408,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "flashIn",
+      "name": "Flash In",
+      "w": 128,
+      "x": 1536,
+      "y": 412
+    },
+    {
+      "category": "Transitions",
+      "h": 72,
+      "id": "blinkOut",
+      "name": "Blink Out",
+      "w": 128,
+      "x": 1664,
+      "y": 412
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "softGradientDrift",
+      "name": "Soft Gradient Drift",
+      "w": 128,
+      "x": 1792,
+      "y": 412
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "auroraVeil",
+      "name": "Aurora Veil",
+      "w": 128,
+      "x": 1920,
+      "y": 412
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "slowFog",
+      "name": "Slow Fog",
+      "w": 128,
+      "x": 0,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "cloudBank",
+      "name": "Cloud Bank",
+      "w": 128,
+      "x": 128,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "darkSmoke",
+      "name": "Dark Smoke",
+      "w": 128,
+      "x": 256,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "emberHaze",
+      "name": "Ember Haze",
+      "w": 128,
+      "x": 384,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "magmaFlow",
+      "name": "Magma Flow",
+      "w": 128,
+      "x": 512,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "iceFlow",
+      "name": "Ice Flow",
+      "w": 128,
+      "x": 640,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "pastelPlasma",
+      "name": "Pastel Plasma",
+      "w": 128,
+      "x": 768,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "cellDrift",
+      "name": "Cell Drift",
+      "w": 128,
+      "x": 896,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "crystalFacets",
+      "name": "Crystal Facets",
+      "w": 128,
+      "x": 1024,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "hexMosaic",
+      "name": "Hex Mosaic",
+      "w": 128,
+      "x": 1152,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "mirroredSilk",
+      "name": "Mirrored Silk",
+      "w": 128,
+      "x": 1280,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "waterCaustics",
+      "name": "Water Caustics",
+      "w": 128,
+      "x": 1408,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "blueprintGrid",
+      "name": "Blueprint Grid",
+      "w": 128,
+      "x": 1536,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "checkerScroll",
+      "name": "Checker Scroll",
+      "w": 128,
+      "x": 1664,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "scrollingStripes",
+      "name": "Scrolling Stripes",
+      "w": 128,
+      "x": 1792,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "pulseRings",
+      "name": "Pulse Rings",
+      "w": 128,
+      "x": 1920,
+      "y": 540
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "bokehDrift",
+      "name": "Bokeh Drift",
+      "w": 128,
+      "x": 0,
+      "y": 668
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "spotlightFloor",
+      "name": "Spotlight Floor",
+      "w": 128,
+      "x": 128,
+      "y": 668
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "dawnSky",
+      "name": "Dawn Sky",
+      "w": 128,
+      "x": 256,
+      "y": 668
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "sweepingLight",
+      "name": "Sweeping Light",
+      "w": 128,
+      "x": 384,
+      "y": 668
+    },
+    {
+      "category": "Backgrounds",
+      "h": 72,
+      "id": "grainyWash",
+      "name": "Grainy Wash",
+      "w": 128,
+      "x": 512,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "wiggleSoft",
+      "name": "Soft Wiggle",
+      "w": 128,
+      "x": 640,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "shake",
+      "name": "Shake",
+      "w": 128,
+      "x": 768,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "floatUpDown",
+      "name": "Float",
+      "w": 128,
+      "x": 896,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "sway",
+      "name": "Sway",
+      "w": 128,
+      "x": 1024,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "orbit",
+      "name": "Orbit",
+      "w": 128,
+      "x": 1152,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "figureEight",
+      "name": "Figure Eight",
+      "w": 128,
+      "x": 1280,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "bouncingBall",
+      "name": "Bouncing Ball",
+      "w": 128,
+      "x": 1408,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "driftRight",
+      "name": "Drift Right",
+      "w": 128,
+      "x": 1536,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "driftDiagonal",
+      "name": "Drift Diagonal",
+      "w": 128,
+      "x": 1664,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "pendulum",
+      "name": "Pendulum",
+      "w": 128,
+      "x": 1792,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "wobble",
+      "name": "Wobble",
+      "w": 128,
+      "x": 1920,
+      "y": 668
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "spinSlow",
+      "name": "Spin Slow",
+      "w": 128,
+      "x": 0,
+      "y": 796
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "spinFast",
+      "name": "Spin Fast",
+      "w": 128,
+      "x": 128,
+      "y": 796
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "pulse",
+      "name": "Pulse",
+      "w": 128,
+      "x": 256,
+      "y": 796
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "heartbeat",
+      "name": "Heartbeat",
+      "w": 128,
+      "x": 384,
+      "y": 796
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "breathe",
+      "name": "Breathe",
+      "w": 128,
+      "x": 512,
+      "y": 796
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "rubberBand",
+      "name": "Rubber Band",
+      "w": 128,
+      "x": 640,
+      "y": 796
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "jitterScale",
+      "name": "Jitter Scale",
+      "w": 128,
+      "x": 768,
+      "y": 796
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "blink",
+      "name": "Blink",
+      "w": 128,
+      "x": 896,
+      "y": 796
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "strobe",
+      "name": "Strobe",
+      "w": 128,
+      "x": 1024,
+      "y": 796
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "flicker",
+      "name": "Flicker",
+      "w": 128,
+      "x": 1152,
+      "y": 796
+    },
+    {
+      "category": "Behaviors",
+      "h": 72,
+      "id": "fadePulse",
+      "name": "Fade Pulse",
+      "w": 128,
+      "x": 1280,
+      "y": 796
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "hairlineGrid",
+      "name": "Hairline Grid",
+      "w": 128,
+      "x": 1408,
+      "y": 796
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "boldGrid",
+      "name": "Bold Grid",
+      "w": 128,
+      "x": 1536,
+      "y": 796
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "graphPaper",
+      "name": "Graph Paper",
+      "w": 128,
+      "x": 1664,
+      "y": 796
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "driftingGrid",
+      "name": "Drifting Grid",
+      "w": 128,
+      "x": 1792,
+      "y": 796
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "breathingGrid",
+      "name": "Breathing Grid",
+      "w": 128,
+      "x": 1920,
+      "y": 796
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "dotMatrixGrid",
+      "name": "Dot Matrix Grid",
+      "w": 128,
+      "x": 0,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "classicChecker",
+      "name": "Classic Checker",
+      "w": 128,
+      "x": 128,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "coralChecker",
+      "name": "Coral Checker",
+      "w": 128,
+      "x": 256,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "tinyChecker",
+      "name": "Tiny Checker",
+      "w": 128,
+      "x": 384,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "rollingChecker",
+      "name": "Rolling Checker",
+      "w": 128,
+      "x": 512,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "softChecker",
+      "name": "Soft Checker",
+      "w": 128,
+      "x": 640,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "wideChecker",
+      "name": "Wide Checker",
+      "w": 128,
+      "x": 768,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "singleRing",
+      "name": "Single Ring",
+      "w": 128,
+      "x": 896,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "growingRing",
+      "name": "Growing Ring",
+      "w": 128,
+      "x": 1024,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "targetRings",
+      "name": "Target Rings",
+      "w": 128,
+      "x": 1152,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "rippleRings",
+      "name": "Ripple Rings",
+      "w": 128,
+      "x": 1280,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "softSun",
+      "name": "Soft Sun",
+      "w": 128,
+      "x": 1408,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "orbitingDot",
+      "name": "Orbiting Dot",
+      "w": 128,
+      "x": 1536,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "bouncingDot",
+      "name": "Bouncing Dot",
+      "w": 128,
+      "x": 1664,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "twinMoons",
+      "name": "Twin Moons",
+      "w": 128,
+      "x": 1792,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "pulseDot",
+      "name": "Pulse Dot",
+      "w": 128,
+      "x": 1920,
+      "y": 924
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "blueLens",
+      "name": "Blue Lens",
+      "w": 128,
+      "x": 0,
+      "y": 1052
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "pillLight",
+      "name": "Pill Light",
+      "w": 128,
+      "x": 128,
+      "y": 1052
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "breathingEye",
+      "name": "Breathing Eye",
+      "w": 128,
+      "x": 256,
+      "y": 1052
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "softBubbles",
+      "name": "Soft Bubbles",
+      "w": 128,
+      "x": 384,
+      "y": 1052
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "stonePlates",
+      "name": "Stone Plates",
+      "w": 128,
+      "x": 512,
+      "y": 1052
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "pillowCells",
+      "name": "Pillow Cells",
+      "w": 128,
+      "x": 640,
+      "y": 1052
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "tubeCells",
+      "name": "Tube Cells",
+      "w": 128,
+      "x": 768,
+      "y": 1052
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "driftingCells",
+      "name": "Drifting Cells",
+      "w": 128,
+      "x": 896,
+      "y": 1052
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "wovenCloth",
+      "name": "Woven Cloth",
+      "w": 128,
+      "x": 1024,
+      "y": 1052
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "kaleidoGrid",
+      "name": "Kaleido Grid",
+      "w": 128,
+      "x": 1152,
+      "y": 1052
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "polarChecker",
+      "name": "Polar Checker",
+      "w": 128,
+      "x": 1280,
+      "y": 1052
+    },
+    {
+      "category": "Shapes",
+      "h": 72,
+      "id": "mirrorRings",
+      "name": "Mirror Rings",
+      "w": 128,
+      "x": 1408,
+      "y": 1052
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "laserSweep",
+      "name": "Laser Sweep",
+      "w": 128,
+      "x": 1536,
+      "y": 1052
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "horizonBeam",
+      "name": "Horizon Beam",
+      "w": 128,
+      "x": 1664,
+      "y": 1052
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "pulseBeam",
+      "name": "Pulse Beam",
+      "w": 128,
+      "x": 1792,
+      "y": 1052
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "crossingBeams",
+      "name": "Crossing Beams",
+      "w": 128,
+      "x": 1920,
+      "y": 1052
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "shootingStreak",
+      "name": "Shooting Streak",
+      "w": 128,
+      "x": 0,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "stormStrike",
+      "name": "Storm Strike",
+      "w": 128,
+      "x": 128,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "sideBolt",
+      "name": "Side Bolt",
+      "w": 128,
+      "x": 256,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "violetArc",
+      "name": "Violet Arc",
+      "w": 128,
+      "x": 384,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "forkingCrackle",
+      "name": "Forking Crackle",
+      "w": 128,
+      "x": 512,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "flickerBolt",
+      "name": "Flicker Bolt",
+      "w": 128,
+      "x": 640,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "middayFlare",
+      "name": "Midday Flare",
+      "w": 128,
+      "x": 768,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "primeFlare",
+      "name": "Prime Flare",
+      "w": 128,
+      "x": 896,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "warmFlare",
+      "name": "Warm Flare",
+      "w": 128,
+      "x": 1024,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "windowRays",
+      "name": "Window Rays",
+      "w": 128,
+      "x": 1152,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "sunburst",
+      "name": "Sunburst",
+      "w": 128,
+      "x": 1280,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "shinePass",
+      "name": "Shine Pass",
+      "w": 128,
+      "x": 1408,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "slowShine",
+      "name": "Slow Shine",
+      "w": 128,
+      "x": 1536,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "sonarPulse",
+      "name": "Sonar Pulse",
+      "w": 128,
+      "x": 1664,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "squareRipples",
+      "name": "Square Ripples",
+      "w": 128,
+      "x": 1792,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "starburstWaves",
+      "name": "Starburst Waves",
+      "w": 128,
+      "x": 1920,
+      "y": 1180
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "hexRipples",
+      "name": "Hex Ripples",
+      "w": 128,
+      "x": 0,
+      "y": 1308
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "staticSnow",
+      "name": "Static Snow",
+      "w": 128,
+      "x": 128,
+      "y": 1308
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "oilSlick",
+      "name": "Oil Slick",
+      "w": 128,
+      "x": 256,
+      "y": 1308
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "moltenSheet",
+      "name": "Molten Sheet",
+      "w": 128,
+      "x": 384,
+      "y": 1308
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "driftingDust",
+      "name": "Drifting Dust",
+      "w": 128,
+      "x": 512,
+      "y": 1308
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "softSnowfall",
+      "name": "Soft Snowfall",
+      "w": 128,
+      "x": 640,
+      "y": 1308
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "nightRain",
+      "name": "Night Rain",
+      "w": 128,
+      "x": 768,
+      "y": 1308
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "risingBubbles",
+      "name": "Rising Bubbles",
+      "w": 128,
+      "x": 896,
+      "y": 1308
+    },
+    {
+      "category": "Synthetics",
+      "h": 72,
+      "id": "vignetteDusk",
+      "name": "Vignette Dusk",
+      "w": 128,
+      "x": 1024,
+      "y": 1308
+    },
+    {
+      "category": "Social Hooks",
+      "h": 128,
+      "id": "hookSlamDown",
+      "name": "Hook Slam Down",
+      "w": 72,
+      "x": 1180,
+      "y": 1280
+    },
+    {
+      "category": "Social Hooks",
+      "h": 128,
+      "id": "hookZoomPunch",
+      "name": "Hook Zoom Punch",
+      "w": 72,
+      "x": 1308,
+      "y": 1280
+    },
+    {
+      "category": "Social Hooks",
+      "h": 128,
+      "id": "hookWhipInFromLeft",
+      "name": "Hook Whip In from Left",
+      "w": 72,
+      "x": 1436,
+      "y": 1280
+    },
+    {
+      "category": "Social Hooks",
+      "h": 128,
+      "id": "hookWhipInFromRight",
+      "name": "Hook Whip In from Right",
+      "w": 72,
+      "x": 1564,
+      "y": 1280
+    },
+    {
+      "category": "Social Hooks",
+      "h": 128,
+      "id": "hookDropAndBounce",
+      "name": "Hook Drop and Bounce",
+      "w": 72,
+      "x": 1692,
+      "y": 1280
+    },
+    {
+      "category": "Social Hooks",
+      "h": 128,
+      "id": "hookGlitchIn",
+      "name": "Hook Glitch In",
+      "w": 72,
+      "x": 1820,
+      "y": 1280
+    },
+    {
+      "category": "Social Hooks",
+      "h": 128,
+      "id": "hookTypeOn",
+      "name": "Hook Type On",
+      "w": 72,
+      "x": 1948,
+      "y": 1280
+    },
+    {
+      "category": "Social Hooks",
+      "h": 128,
+      "id": "hookSpringPop",
+      "name": "Hook Spring Pop",
+      "w": 72,
+      "x": 28,
+      "y": 1408
+    },
+    {
+      "category": "Social Hooks",
+      "h": 128,
+      "id": "hookLensReveal",
+      "name": "Hook Lens Reveal",
+      "w": 72,
+      "x": 156,
+      "y": 1408
+    },
+    {
+      "category": "Social Hooks",
+      "h": 128,
+      "id": "hookRubberStamp",
+      "name": "Hook Rubber Stamp",
+      "w": 72,
+      "x": 284,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdSlideIn",
+      "name": "Lower Third Slide In",
+      "w": 72,
+      "x": 412,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdSlideOut",
+      "name": "Lower Third Slide Out",
+      "w": 72,
+      "x": 540,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdSlideInAndOut",
+      "name": "Lower Third Slide In and Out",
+      "w": 72,
+      "x": 668,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdWipeReveal",
+      "name": "Lower Third Wipe Reveal",
+      "w": 72,
+      "x": 796,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdWipeAway",
+      "name": "Lower Third Wipe Away",
+      "w": 72,
+      "x": 924,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdRiseUp",
+      "name": "Lower Third Rise Up",
+      "w": 72,
+      "x": 1052,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdPopOpen",
+      "name": "Lower Third Pop Open",
+      "w": 72,
+      "x": 1180,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdSplitOpen",
+      "name": "Lower Third Split Open",
+      "w": 72,
+      "x": 1308,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdGlowSettle",
+      "name": "Lower Third Glow Settle",
+      "w": 72,
+      "x": 1436,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdUnderlineDraw",
+      "name": "Lower Third Underline Draw",
+      "w": 72,
+      "x": 1564,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdRiseInAndOut",
+      "name": "Lower Third Rise In and Out",
+      "w": 72,
+      "x": 1692,
+      "y": 1408
+    },
+    {
+      "category": "Social Lower Thirds",
+      "h": 128,
+      "id": "lowerThirdStepIn",
+      "name": "Lower Third Step In",
+      "w": 72,
+      "x": 1820,
+      "y": 1408
+    },
+    {
+      "category": "Social Call-outs",
+      "h": 128,
+      "id": "callOutPop",
+      "name": "Call-out Pop",
+      "w": 72,
+      "x": 1948,
+      "y": 1408
+    },
+    {
+      "category": "Social Call-outs",
+      "h": 128,
+      "id": "callOutPulse",
+      "name": "Call-out Pulse",
+      "w": 72,
+      "x": 28,
+      "y": 1536
+    },
+    {
+      "category": "Social Call-outs",
+      "h": 128,
+      "id": "callOutWobble",
+      "name": "Call-out Wobble",
+      "w": 72,
+      "x": 156,
+      "y": 1536
+    },
+    {
+      "category": "Social Call-outs",
+      "h": 128,
+      "id": "callOutPingRing",
+      "name": "Call-out Ping Ring",
+      "w": 72,
+      "x": 284,
+      "y": 1536
+    },
+    {
+      "category": "Social Call-outs",
+      "h": 128,
+      "id": "callOutUnderlineSweep",
+      "name": "Call-out Underline Sweep",
+      "w": 72,
+      "x": 412,
+      "y": 1536
+    },
+    {
+      "category": "Social Call-outs",
+      "h": 128,
+      "id": "callOutMarkerSwipe",
+      "name": "Call-out Marker Swipe",
+      "w": 72,
+      "x": 540,
+      "y": 1536
+    },
+    {
+      "category": "Social Call-outs",
+      "h": 128,
+      "id": "callOutArrowNudge",
+      "name": "Call-out Arrow Nudge",
+      "w": 72,
+      "x": 668,
+      "y": 1536
+    },
+    {
+      "category": "Social Call-outs",
+      "h": 128,
+      "id": "callOutSpinReveal",
+      "name": "Call-out Spin Reveal",
+      "w": 72,
+      "x": 796,
+      "y": 1536
+    },
+    {
+      "category": "Social Follow Cards",
+      "h": 128,
+      "id": "followCardSlideUp",
+      "name": "Follow Card Slide Up",
+      "w": 72,
+      "x": 924,
+      "y": 1536
+    },
+    {
+      "category": "Social Follow Cards",
+      "h": 128,
+      "id": "followCardDropBounce",
+      "name": "Follow Card Drop Bounce",
+      "w": 72,
+      "x": 1052,
+      "y": 1536
+    },
+    {
+      "category": "Social Follow Cards",
+      "h": 128,
+      "id": "followCardFlipIn",
+      "name": "Follow Card Flip In",
+      "w": 72,
+      "x": 1180,
+      "y": 1536
+    },
+    {
+      "category": "Social Follow Cards",
+      "h": 128,
+      "id": "followCardSwingIn",
+      "name": "Follow Card Swing In",
+      "w": 72,
+      "x": 1308,
+      "y": 1536
+    },
+    {
+      "category": "Social Follow Cards",
+      "h": 128,
+      "id": "followCardGlowPop",
+      "name": "Follow Card Glow Pop",
+      "w": 72,
+      "x": 1436,
+      "y": 1536
+    },
+    {
+      "category": "Social Follow Cards",
+      "h": 128,
+      "id": "followCardShine",
+      "name": "Follow Card Shine",
+      "w": 72,
+      "x": 1564,
+      "y": 1536
+    },
+    {
+      "category": "Social Follow Cards",
+      "h": 128,
+      "id": "followCardFloat",
+      "name": "Follow Card Float",
+      "w": 72,
+      "x": 1692,
+      "y": 1536
+    },
+    {
+      "category": "Social Follow Cards",
+      "h": 128,
+      "id": "followCardHeartbeat",
+      "name": "Follow Card Heartbeat",
+      "w": 72,
+      "x": 1820,
+      "y": 1536
+    },
+    {
+      "category": "Social Progress Bars",
+      "h": 128,
+      "id": "progressFillLeftToRight",
+      "name": "Progress Fill Left to Right",
+      "w": 72,
+      "x": 1948,
+      "y": 1536
+    },
+    {
+      "category": "Social Progress Bars",
+      "h": 128,
+      "id": "progressFillSoftEdge",
+      "name": "Progress Fill Soft Edge",
+      "w": 72,
+      "x": 28,
+      "y": 1664
+    },
+    {
+      "category": "Social Progress Bars",
+      "h": 128,
+      "id": "progressDrainLeftToRight",
+      "name": "Progress Drain Left to Right",
+      "w": 72,
+      "x": 156,
+      "y": 1664
+    },
+    {
+      "category": "Social Progress Bars",
+      "h": 128,
+      "id": "progressFillRightToLeft",
+      "name": "Progress Fill Right to Left",
+      "w": 72,
+      "x": 284,
+      "y": 1664
+    },
+    {
+      "category": "Social Progress Bars",
+      "h": 128,
+      "id": "progressFillUpward",
+      "name": "Progress Fill Upward",
+      "w": 72,
+      "x": 412,
+      "y": 1664
+    },
+    {
+      "category": "Social Progress Bars",
+      "h": 128,
+      "id": "progressFillGlow",
+      "name": "Progress Fill Glow",
+      "w": 72,
+      "x": 540,
+      "y": 1664
+    },
+    {
+      "category": "Social Progress Bars",
+      "h": 128,
+      "id": "progressStepsOfEight",
+      "name": "Progress Steps Of Eight",
+      "w": 72,
+      "x": 668,
+      "y": 1664
+    },
+    {
+      "category": "Social Progress Bars",
+      "h": 128,
+      "id": "progressSegments",
+      "name": "Progress Segments",
+      "w": 72,
+      "x": 796,
+      "y": 1664
+    },
+    {
+      "category": "Social Progress Bars",
+      "h": 128,
+      "id": "progressPulseFinish",
+      "name": "Progress Pulse Finish",
+      "w": 72,
+      "x": 924,
+      "y": 1664
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionHardShadow",
+      "name": "Caption Hard Shadow",
+      "w": 72,
+      "x": 1052,
+      "y": 1664
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionSoftShadow",
+      "name": "Caption Soft Shadow",
+      "w": 72,
+      "x": 1180,
+      "y": 1664
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionNeonGlow",
+      "name": "Caption Neon Glow",
+      "w": 72,
+      "x": 1308,
+      "y": 1664
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionWarmGlow",
+      "name": "Caption Warm Glow",
+      "w": 72,
+      "x": 1436,
+      "y": 1664
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionPopIn",
+      "name": "Caption Pop In",
+      "w": 72,
+      "x": 1564,
+      "y": 1664
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionRiseIn",
+      "name": "Caption Rise In",
+      "w": 72,
+      "x": 1692,
+      "y": 1664
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionSlam",
+      "name": "Caption Slam",
+      "w": 72,
+      "x": 1820,
+      "y": 1664
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionBeatPulse",
+      "name": "Caption Beat Pulse",
+      "w": 72,
+      "x": 1948,
+      "y": 1664
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionFloat",
+      "name": "Caption Float",
+      "w": 72,
+      "x": 28,
+      "y": 1792
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionShakeEmphasis",
+      "name": "Caption Shake Emphasis",
+      "w": 72,
+      "x": 156,
+      "y": 1792
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionFadeInAndOut",
+      "name": "Caption Fade In and Out",
+      "w": 72,
+      "x": 284,
+      "y": 1792
+    },
+    {
+      "category": "Social Captions",
+      "h": 128,
+      "id": "captionJellySettle",
+      "name": "Caption Jelly Settle",
+      "w": 72,
+      "x": 412,
+      "y": 1792
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "typewriter",
+      "name": "Typewriter",
+      "w": 128,
+      "x": 512,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "fadeUpCharacters",
+      "name": "Fade Up Characters",
+      "w": 128,
+      "x": 640,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "bounceInWords",
+      "name": "Bounce In Words",
+      "w": 128,
+      "x": 768,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "trackingIn",
+      "name": "Tracking In",
+      "w": 128,
+      "x": 896,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "scramble",
+      "name": "Scramble",
+      "w": 128,
+      "x": 1024,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "blurIn",
+      "name": "Blur In",
+      "w": 128,
+      "x": 1152,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "jitter",
+      "name": "Jitter",
+      "w": 128,
+      "x": 1280,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "dropInLines",
+      "name": "Drop In Lines",
+      "w": 128,
+      "x": 1408,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "riseAndFadeWords",
+      "name": "Rise and Fade Words",
+      "w": 128,
+      "x": 1536,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "slideInFromLeft",
+      "name": "Slide In from Left",
+      "w": 128,
+      "x": 1664,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "slideInFromRight",
+      "name": "Slide In from Right",
+      "w": 128,
+      "x": 1792,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "dropAndSettle",
+      "name": "Drop and Settle",
+      "w": 128,
+      "x": 1920,
+      "y": 1820
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "popLetters",
+      "name": "Pop Letters",
+      "w": 128,
+      "x": 0,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "growFromTheBaseline",
+      "name": "Grow from the Baseline",
+      "w": 128,
+      "x": 128,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "spinInLetters",
+      "name": "Spin In Letters",
+      "w": 128,
+      "x": 256,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "slantSlide",
+      "name": "Slant Slide",
+      "w": 128,
+      "x": 384,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "lineRise",
+      "name": "Line Rise",
+      "w": 128,
+      "x": 512,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "randomPopIn",
+      "name": "Random Pop In",
+      "w": 128,
+      "x": 640,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "focusPullWords",
+      "name": "Focus Pull Words",
+      "w": 128,
+      "x": 768,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "waveRise",
+      "name": "Wave Rise",
+      "w": 128,
+      "x": 896,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "trackingOutReveal",
+      "name": "Tracking Out Reveal",
+      "w": 128,
+      "x": 1024,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "wideOpenReveal",
+      "name": "Wide Open Reveal",
+      "w": 128,
+      "x": 1152,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "typewriterOut",
+      "name": "Typewriter Out",
+      "w": 128,
+      "x": 1280,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "fallAway",
+      "name": "Fall Away",
+      "w": 128,
+      "x": 1408,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "blowAway",
+      "name": "Blow Away",
+      "w": 128,
+      "x": 1536,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "shrinkOut",
+      "name": "Shrink Out",
+      "w": 128,
+      "x": 1664,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "trackingApart",
+      "name": "Tracking Apart",
+      "w": 128,
+      "x": 1792,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "coralSweep",
+      "name": "Coral Sweep",
+      "w": 128,
+      "x": 1920,
+      "y": 1948
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "colourCycle",
+      "name": "Colour Cycle",
+      "w": 128,
+      "x": 0,
+      "y": 2076
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "doubleBlink",
+      "name": "Double Blink",
+      "w": 128,
+      "x": 128,
+      "y": 2076
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "wordHighlight",
+      "name": "Word Highlight",
+      "w": 128,
+      "x": 256,
+      "y": 2076
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "gentleFloatLetters",
+      "name": "Gentle Float Letters",
+      "w": 128,
+      "x": 384,
+      "y": 2076
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "tremble",
+      "name": "Tremble",
+      "w": 128,
+      "x": 512,
+      "y": 2076
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "shimmer",
+      "name": "Shimmer",
+      "w": 128,
+      "x": 640,
+      "y": 2076
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "breathingLetters",
+      "name": "Breathing Letters",
+      "w": 128,
+      "x": 768,
+      "y": 2076
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "neonFlicker",
+      "name": "Neon Flicker",
+      "w": 128,
+      "x": 896,
+      "y": 2076
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "drunkBaseline",
+      "name": "Drunk Baseline",
+      "w": 128,
+      "x": 1024,
+      "y": 2076
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "outlinePulse",
+      "name": "Outline Pulse",
+      "w": 128,
+      "x": 1152,
+      "y": 2076
+    },
+    {
+      "category": "Text",
+      "h": 72,
+      "id": "characterRoll",
+      "name": "Character Roll",
+      "w": 128,
+      "x": 1280,
+      "y": 2076
+    }
+  ]
+}

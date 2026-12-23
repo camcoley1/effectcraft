@@ -115,6 +115,11 @@ Screenshots of EffectCraft itself, rendered headlessly, showing only procedurall
   and checks, pulse rings, bokeh, light sweep): `crates/engine/presets/backgrounds.json` (sidecar `.attribution`).
 - Behaviors animation presets (22: wiggle, shake, float, orbit, bounce, drift, pendulum, spin, pulse, heartbeat, blink, strobe, flicker):
   `crates/engine/presets/behaviors.json` (sidecar `.attribution`).
+- Generated animation presets (about 190: more Transitions, Shapes, Synthetics, the 9:16 social pack, more text animators), written by the
+  generator scripts in `tools/presets/` and run through EffectCraft's scripting API:
+  `crates/engine/presets/transitions_more.json`, `crates/engine/presets/shapes.json`, `crates/engine/presets/synthetics.json`,
+  `crates/engine/presets/social.json`, `crates/engine/presets/text_animators_more.json` (each with a sidecar `.attribution`), and their
+  thumbnail atlas `crates/engine/presets/thumbnails.png` (rendered by EffectCraft from them).
 - Sample scripts (File ▸ Scripts) and ScriptUI panel: `crates/engine/scripts/Rename Layers.jsx`,
   `crates/engine/scripts/Sort Layers by In Point.jsx`, `crates/engine/scripts/Create Null at Selected Layers.jsx`,
   `crates/engine/scripts/Render Queue Batch.jsx`, `crates/engine/scripts/ScriptUI Panels/Layer Tools.jsx`

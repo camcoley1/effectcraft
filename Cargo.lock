@@ -3429,6 +3429,8 @@ dependencies = [
  "effectcraft-project",
  "effectcraft-psd",
  "effectcraft-render",
+ "effectcraft-text",
+ "image",
  "serde_json",
  "socket2",
  "web-time",

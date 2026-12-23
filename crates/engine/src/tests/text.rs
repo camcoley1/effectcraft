@@ -188,7 +188,9 @@ fn cached_text_presets_keep_the_catalog_and_application_independent() {
     let project = s.project.clone();
     for _ in 0..2 {
         let names = crate::text_presets();
-        assert_eq!(names.iter().map(|(id, name)| (id.as_str(), name.as_str())).collect::<Vec<_>>(), expected);
+        // The hand-written presets come first; the generated packs follow them.
+        assert_eq!(names.iter().take(expected.len()).map(|(id, name)| (id.as_str(), name.as_str())).collect::<Vec<_>>(), expected);
+        assert!(names.len() > expected.len());
         for (id, _) in expected {
             let result = s.execute("layer.applyTextPreset", json!({"layer": layer, "preset": id})).unwrap();
             assert!(!result["animators"].as_array().unwrap().is_empty(), "{id}");
