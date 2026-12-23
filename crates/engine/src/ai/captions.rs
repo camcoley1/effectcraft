@@ -665,9 +665,8 @@ fn text_bounds(doc: &TextDoc) -> Option<[f64; 4]> {
     b.filter(|r| r.iter().all(|v| v.is_finite()) && r[2] > r[0] && r[3] > r[1])
 }
 
-/// The bounds of characters `a..b` of `doc` in layer space.
-fn char_bounds(doc: &TextDoc, a: usize, b: usize) -> Option<[f64; 4]> {
-    let lay = effectcraft_text::layout_doc(doc);
+/// The bounds of characters `a..b` of a laid-out text in layer space.
+fn char_bounds(lay: &effectcraft_text::TextLayout, a: usize, b: usize) -> Option<[f64; 4]> {
     let mut r: Option<[f64; 4]> = None;
     for q in lay.selection_quads(a, b) {
         for p in q {
@@ -788,6 +787,7 @@ fn box_keys(c: &Caption, doc: &TextDoc, pad: f64) -> (Vec<(Tick, KV)>, Vec<(Tick
             _ => {}
         }
     }
+    let lay = effectcraft_text::layout_doc(doc);
     let none = (KV::Vec2([0.0, 0.0]), KV::Vec2([0.0, 0.0]));
     let (mut size, mut pos) = (vec![(c.in_point, none.0.clone())], vec![(c.in_point, none.1.clone())]);
     let mut put = |t: Tick, sz: KV, p: KV| {
@@ -799,7 +799,7 @@ fn box_keys(c: &Caption, doc: &TextDoc, pad: f64) -> (Vec<(Tick, KV)>, Vec<(Tick
         pos.push((t, p));
     };
     for (k, w) in c.words.iter().enumerate() {
-        if let Some(b) = spans.get(k).and_then(|(a, z)| char_bounds(doc, *a, *z)) {
+        if let Some(b) = spans.get(k).and_then(|(a, z)| char_bounds(&lay, *a, *z)) {
             put(w.start, KV::Vec2([b[2] - b[0] + 2.0 * pad, b[3] - b[1]]), KV::Vec2([(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]));
         }
         let next = c.words.get(k + 1).map(|n| n.start);
