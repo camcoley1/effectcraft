@@ -1287,7 +1287,12 @@ mod safety_tests {
     }
 
     fn still_path(s: &Session) -> String {
-        s.project.items.values().find(|i| i.name == "Still").and_then(|i| if let effectcraft_project::ItemKind::Footage(f) = &i.kind { Some(f.path.clone()) } else { None }).unwrap()
+        s.project
+            .items
+            .values()
+            .find(|i| i.name == "Still")
+            .and_then(|i| if let effectcraft_project::ItemKind::Footage(f) = &i.kind { Some(f.path.clone()) } else { None })
+            .unwrap()
     }
 
     /// A template file over the read limit is refused from its length, before it is read, by every
