@@ -284,14 +284,18 @@ pub fn flatten_params(g: &PropGroup, eval: &mut dyn FnMut(&Property) -> Value) -
 
 /// The warning shown with effect instance `g` (Effect Controls, `effect.warning`), its
 /// parameters evaluated by `eval`: settings it can't render as asked, such as an OCIO config it
-/// can't read or transforms it passes through. `None` when it renders as asked.
+/// can't read or transforms it passes through, or a Particle Playground grid drawn coarser than
+/// its Particles Across / Down. `None` when it renders as asked.
 pub fn warning(g: &PropGroup, eval: &mut dyn FnMut(&Property) -> Value) -> Option<String> {
     let GroupKind::Effect { effect } = &g.kind else { return None };
     // Only the effects that can warn evaluate their parameters.
-    if !ocio::CUSTOM_CONFIG_FX.contains(&effect.as_str()) {
-        return None;
+    if ocio::CUSTOM_CONFIG_FX.contains(&effect.as_str()) {
+        ocio::warning(effect, &flatten_params(g, eval))
+    } else if effect == "ec.sim.particleplayground" {
+        sim3::grid_warning(&flatten_params(g, eval))
+    } else {
+        None
     }
-    ocio::warning(effect, &flatten_params(g, eval))
 }
 
 /// A layer image in flight: point `p` sits at pixel `p * scale + offset`. Points are in layer
@@ -438,8 +442,9 @@ pub fn grow_sides(lo: [f64; 2], hi: [f64; 2], width: u32, height: u32) -> Option
 /// `sides` (left, top, right, bottom, in pixels) to grow a `w` × `h` buffer by, as they are when
 /// the grown buffer stays within [`MAX_GROWN_SIDE`] and the [`pixel_budget`], else every side cut
 /// by one factor, so the sides keep their proportions (and the picture its place). `None` when
-/// nothing may grow or a side is not finite. Shared with the GPU path and the .aep importer, which
-/// reports a stored growth that is cut.
+/// nothing may grow or a side is not finite. The .aep importer uses it to report a stored growth
+/// that is cut; both renderers cut with [`repetile_growth`], which cuts exactly when this does
+/// (merge of upstream #5020 with e1/import-channel-tile-mirror, cloud/U2).
 pub fn grow_within_limits(w: f64, h: f64, sides: [f64; 4]) -> Option<[f64; 4]> {
     if !sides.iter().chain([&w, &h]).all(|v| v.is_finite()) {
         return None;
@@ -472,6 +477,48 @@ pub fn grow_within_limits(w: f64, h: f64, sides: [f64; 4]) -> Option<[f64; 4]> {
     cut.iter().any(|&v| v > 0.0).then_some(cut)
 }
 
+/// Edge Tile Repeat's expansions `[left, right, up, down]` (pixels, not negative) for a `w` × `h`
+/// layer, cut by one factor so the grown image stays within [`MAX_GROWN_SIDE`] a side and the
+/// [`pixel_budget`] in all while keeping the requested proportions (#5020). Unchanged when they
+/// already fit. Shared with the GPU path so both render the same size.
+///
+/// `w`, `h` and the expansions are in buffer pixels at render `scale`. Up to scale 1 the factor
+/// is worked out in layer units (all divided by `scale`), so a reduced-resolution preview is cut
+/// exactly as much as the full render. Above scale 1 (an output render at up to 400 %) the
+/// limits apply to the buffer pixels themselves, so the allocated image never passes
+/// [`MAX_GROWN_SIDE`] a side or the budget. The result is in buffer pixels. The factor is solved
+/// in two steps, the side limit first and then the budget on the side-capped growth, so it stays finite
+/// however large the request is. A request that is not finite gives no growth.
+pub fn repetile_growth(w: f64, h: f64, scale: f64, [l, r, u, d]: [f64; 4]) -> [f64; 4] {
+    if ![l, r, u, d].iter().all(|v| v.is_finite()) {
+        return [0.0; 4];
+    }
+    // Layer units below scale 1; buffer pixels above it, where an output render's buffer is
+    // bigger than the layer and is what gets allocated.
+    let s = if scale.is_finite() && scale > 0.0 { scale.min(1.0) } else { 1.0 };
+    let (w, h) = (w / s, h / s);
+    // Half the per-axis sums, so a huge pair of values doesn't overflow while adding.
+    let (hx, hy) = ((l * 0.5 + r * 0.5) / s, (u * 0.5 + d * 0.5) / s);
+    let mut f = 1.0_f64;
+    if hx > 0.0 {
+        f = f.min(0.5 * (MAX_GROWN_SIDE - w).max(0.0) / hx);
+    }
+    if hy > 0.0 {
+        f = f.min(0.5 * (MAX_GROWN_SIDE - h).max(0.0) / hy);
+    }
+    // The growth that is left after the side limit: at most MAX_GROWN_SIDE per axis.
+    let (gx, gy) = (hx * f * 2.0, hy * f * 2.0);
+    let budget = pixel_budget(w, h);
+    if (w + gx) * (h + gy) > budget {
+        // (w + gx·g)(h + gy·g) = budget, solved for g with the root that doesn't cancel:
+        // a·g² + bq·g + c = 0 with c < 0, so g = -2c / (bq + √(bq² - 4ac)).
+        let (a, bq, c) = (gx * gy, w * gy + h * gx, w * h - budget);
+        let g = -2.0 * c / (bq + (bq * bq - 4.0 * a * c).max(0.0).sqrt());
+        f *= g.clamp(0.0, 1.0);
+    }
+    [l, r, u, d].map(|v| if f.is_finite() && f > 0.0 { v * f } else { 0.0 })
+}
+
 /// The pixel box (min, max) enclosing the four points of a quad.
 pub fn quad_bounds(q: &[[f64; 2]; 4]) -> ([f64; 2], [f64; 2]) {
     let f = |i: usize, init: f64, g: fn(f64, f64) -> f64| q.iter().fold(init, |a, p| g(a, p[i]));
@@ -502,6 +549,13 @@ pub fn motion_tile_frame(ctx: &EffectCtx, offset: [f64; 2], size: (u32, u32), sc
         return (size.0, size.1, offset);
     }
     (nw as u32, nh as u32, [offset[0] - x0, offset[1] - y0])
+}
+
+/// The rectangle `[x0, y0, x1, y1]` a `width`×`height` buffer with `offset` and `scale` covers,
+/// in the coordinates it is measured in (see [`Buf`]).
+pub fn buffer_extent(offset: [f64; 2], scale: f64, width: u32, height: u32) -> [f64; 4] {
+    let at = |px: f64, origin: f64| (px - origin) / scale.max(1e-9);
+    [at(0.0, offset[0]), at(0.0, offset[1]), at(f64::from(width), offset[0]), at(f64::from(height), offset[1])]
 }
 
 /// Where an adjustment stack's result (comp origin at `offset`, `size` pixels) lies on the canvas
@@ -600,6 +654,17 @@ pub trait EffectHost: Sync {
     /// Defaults to the plain source.
     fn layer_masks(&self, id: u64) -> Option<LayerPixels> {
         self.layer(id, false)
+    }
+    /// [`EffectHost::layer`] / [`EffectHost::layer_masks`] (`mode` as in a layer parameter's
+    /// source menu: 0 Source, 1 Masks, 2 Effects & Masks) for an effect that samples the result
+    /// only at the points of its own buffer. `within` is that buffer's rectangle in effect space
+    /// (see [`buffer_extent`]): a host that has to reproject the layer can leave out the rest.
+    fn layer_within(&self, id: u64, mode: u32, _within: [f64; 4]) -> Option<LayerPixels> {
+        match mode {
+            0 => self.layer(id, false),
+            1 => self.layer_masks(id),
+            _ => self.layer(id, true),
+        }
     }
     /// The effect's own layer at another **layer time** `layer_time` (seconds): its source with
     /// masks applied, followed by the first `effects` effects of its stack (0 = none; the host
@@ -724,13 +789,27 @@ impl EffectCtx<'_> {
     /// `masks_and_effects` is the effect's built-in choice, used when the instance has no
     /// source companion parameter (see [`layer_source_id`]).
     pub fn layer_param(&self, id: &str, masks_and_effects: bool) -> Option<LayerPixels> {
+        self.layer_param_selection(id, masks_and_effects).and_then(|selection| self.read_layer_param(selection))
+    }
+
+    /// [`EffectCtx::layer_param`] for an effect that samples the layer only at the points of its
+    /// own buffer, whose rectangle is `within` (see [`EffectHost::layer_within`]).
+    pub fn layer_param_within(&self, id: &str, masks_and_effects: bool, within: [f64; 4]) -> Option<LayerPixels> {
+        self.layer_param_selection(id, masks_and_effects).and_then(|(lid, mode)| self.env.host?.layer_within(lid, mode, within))
+    }
+
+    fn layer_param_selection(&self, id: &str, masks_and_effects: bool) -> Option<(u64, u32)> {
         let lid = self.params.get(id)?.as_layer()?;
+        let mode = self.params.get(&layer_source_id(id)).map(Value::as_enum).unwrap_or(if masks_and_effects { 2 } else { 0 });
+        Some((lid, mode.min(2)))
+    }
+
+    fn read_layer_param(&self, (lid, mode): (u64, u32)) -> Option<LayerPixels> {
         let host = self.env.host?;
-        match self.params.get(&layer_source_id(id)).map(Value::as_enum) {
-            Some(0) => host.layer(lid, false),
-            Some(1) => host.layer_masks(lid),
-            Some(_) => host.layer(lid, true),
-            None => host.layer(lid, masks_and_effects),
+        match mode {
+            0 => host.layer(lid, false),
+            1 => host.layer_masks(lid),
+            _ => host.layer(lid, true),
         }
     }
     /// Frame rate for frame-based maths (comp rate, else 30).
@@ -1479,6 +1558,23 @@ mod tests {
         let s = grow_within_limits(8.0, 8.0, [20000.0, 0.0, 10000.0, 0.0]).expect("still grows");
         assert!(8.0 + s[0] + s[2] <= MAX_GROWN_SIDE && s[0] > 1000.0, "{s:?}");
         assert!((s[0] / s[2] - 2.0).abs() < 1e-3, "ratio kept: {s:?}");
+    }
+
+    /// The .aep importer reports a CC RepeTile growth as cut with [`grow_within_limits`]; the
+    /// renderers cut with [`repetile_growth`]. Both must agree on whether a growth is cut, or the
+    /// report would say "rendered smaller" for a full render or stay quiet about a cut one.
+    #[test]
+    fn the_importer_cut_check_agrees_with_the_render_cut() {
+        let sizes = [(8.0, 8.0), (1920.0, 1080.0), (10000.0, 1000.0), (1.0, 16000.0)];
+        let wants =
+            [[0.0, 0.0, 0.0, 1.0], [9600.0, 0.0, 960.0, 0.0], [20000.0; 4], [20000.0, 0.0, 10000.0, 0.0], [0.0, 0.0, 0.0, 400.0], [3000.0, 3000.0, 0.0, 0.0]];
+        for (w, h) in sizes {
+            for [l, t, r, b] in wants {
+                let reported = grow_within_limits(w, h, [l, t, r, b]) != Some([l, t, r, b]);
+                let rendered = repetile_growth(w, h, 1.0, [l, r, t, b]) != [l, r, t, b];
+                assert_eq!(reported, rendered, "{w} x {h} layer, sides {:?}", [l, t, r, b]);
+            }
+        }
     }
 
     /// #2261: a 20 × 20 layer with Fast Radial Blur's Center far away grows to at most 16 Mpx;

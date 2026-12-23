@@ -18,7 +18,7 @@ use effectcraft_project::{GroupKind, ItemId, ItemKind, LayerId, LayerSource, Par
 use effectcraft_time::Tick;
 use serde_json::{Value, json};
 
-use super::{CommandSpec, b_p, bad, comp_id, has_comp, layer_p, selected_leaf_props, str_p};
+use super::{CommandSpec, b_p, bad, comp_id, has_comp, item_p, layer_p, selected_leaf_props, str_p, uint_fit, uint_p};
 use crate::{EngineError, Result, Session, cmd, query};
 
 /// Format id written into template manifests.
@@ -97,8 +97,8 @@ fn add_property(s: &mut Session, p: &Value) -> Result<Value> {
     if targets.is_empty() {
         return Err(bad(C, "select a property in the timeline (or give `layer` and `path`)"));
     }
-    let group = p.get("group").and_then(Value::as_u64);
-    let index = p.get("index").and_then(Value::as_u64).map(|i| i as usize);
+    let group = uint_p(p, "group")?;
+    let index = uint_fit::<usize>(p, "index")?;
     let rename = str_p(p, "name").map(str::to_string);
     // `as`: show the property as another control (Source Text as `font`, Scale as `scale`).
     let as_type = match str_p(p, "as") {
@@ -149,7 +149,7 @@ fn add_property(s: &mut Session, p: &Value) -> Result<Value> {
             let id = proj.alloc();
             let eg = eg_of(proj, *cid)?;
             let ctl = EgControl { id, name: name.clone(), kind: kind.clone(), as_type: *as_type };
-            insert(eg, ctl, group, index.map(|i| i + k), C)?;
+            insert(eg, ctl, group, index.map(|i| i.saturating_add(k)), C)?;
             ids.push(id);
         }
         Ok(ids)
@@ -167,8 +167,8 @@ fn add_mirror(s: &mut Session, p: &Value) -> Result<Value> {
         eg.resolve(of).filter(|c| matches!(c.kind, EgKind::Property { .. })).ok_or_else(|| bad(C, format!("control {of} is not a property control")))?;
     let (of, master_name) = (master.id, master.name.clone());
     let name = str_p(p, "name").map(str::to_string).unwrap_or(master_name);
-    let group = p.get("group").and_then(Value::as_u64);
-    let index = p.get("index").and_then(Value::as_u64).map(|i| i as usize);
+    let group = uint_p(p, "group")?;
+    let index = uint_fit::<usize>(p, "index")?;
     let id = s.edit("Add Mirror to Essential Graphics", None, |proj, _| {
         let id = proj.alloc();
         insert(eg_of(proj, cid)?, EgControl { id, name, kind: EgKind::Mirror { of }, as_type: None }, group, index, C)?;
@@ -289,7 +289,7 @@ fn add_media(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(C, "Media Replacement needs a footage layer"));
     }
     let name = str_p(p, "name").map(str::to_string).unwrap_or_else(|| format!("{} (Media)", l.name));
-    let group = p.get("group").and_then(Value::as_u64);
+    let group = uint_p(p, "group")?;
     let id = s.edit("Add Media Replacement", None, |proj, st| {
         st.essential_primary.get_or_insert(cid);
         let id = proj.alloc();
@@ -306,7 +306,7 @@ fn add_media(s: &mut Session, p: &Value) -> Result<Value> {
 fn add_group(s: &mut Session, p: &Value) -> Result<Value> {
     let cid = eg_comp(s, p)?;
     let name = str_p(p, "name").unwrap_or("Group").to_string();
-    let index = p.get("index").and_then(Value::as_u64).map(|i| i as usize);
+    let index = uint_fit::<usize>(p, "index")?;
     let id = s.edit("Add Essential Graphics Group", None, |proj, st| {
         st.essential_primary.get_or_insert(cid);
         let id = proj.alloc();
@@ -319,7 +319,7 @@ fn add_group(s: &mut Session, p: &Value) -> Result<Value> {
 fn add_comment(s: &mut Session, p: &Value) -> Result<Value> {
     let cid = eg_comp(s, p)?;
     let text = str_p(p, "text").unwrap_or("Comment").to_string();
-    let group = p.get("group").and_then(Value::as_u64);
+    let group = uint_p(p, "group")?;
     let id = s.edit("Add Essential Graphics Comment", None, |proj, st| {
         st.essential_primary.get_or_insert(cid);
         let id = proj.alloc();
@@ -373,8 +373,8 @@ fn move_control(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "essential.move";
     let cid = eg_comp(s, p)?;
     let id = control_p(s, cid, p, C)?;
-    let group = p.get("group").and_then(Value::as_u64);
-    let index = p.get("index").and_then(Value::as_u64).map(|i| i as usize);
+    let group = uint_p(p, "group")?;
+    let index = uint_fit::<usize>(p, "index")?;
     if group == Some(id) {
         return Err(bad(C, "a group can't contain itself"));
     }
@@ -644,12 +644,7 @@ fn set_override(s: &mut Session, p: &Value) -> Result<Value> {
     let (cid, lid, src) = instance(s, p, C)?;
     let control = control_p(s, src, p, C)?;
     let uid = master_uid(s, cid, lid, control).ok_or_else(|| bad(C, format!("no control {control} on this instance")))?;
-    if let Some(item) = p.get("item") {
-        let item = match item {
-            Value::Number(n) => ItemId(n.as_u64().unwrap_or(0)),
-            Value::String(name) => s.project.find_by_name(name).map(|i| i.id).ok_or_else(|| bad(C, format!("no item `{name}`")))?,
-            _ => return Err(bad(C, "`item` is an item id or name")),
-        };
+    if let Some(item) = item_p(s, p, "item")? {
         if !matches!(s.project.item(item).map(|i| &i.kind), Some(ItemKind::Footage(f)) if f.has_video) {
             return Err(bad(C, "replacement media must be footage with video"));
         }
@@ -674,12 +669,12 @@ fn set_override(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// Controls of an instance to act on: `control` or every overridden one.
-fn targets(s: &Session, cid: ItemId, lid: LayerId, p: &Value) -> Vec<(u64, Uid)> {
+fn targets(s: &Session, cid: ItemId, lid: LayerId, control: Option<u64>) -> Vec<(u64, Uid)> {
     let Some(l) = s.project.comp(cid).and_then(|c| c.layer(lid)) else { return vec![] };
     let over = essential::overridden(l);
     let Some(g) = essential::group(l) else { return vec![] };
     // A control, its master and the master's mirrors share one value: act on all of them.
-    let want: Option<Vec<u64>> = p.get("control").and_then(Value::as_u64).map(|w| {
+    let want: Option<Vec<u64>> = control.map(|w| {
         let src = match l.source {
             LayerSource::Comp { item } => s.project.comp(item).and_then(|c| c.essential.as_ref()),
             _ => None,
@@ -704,7 +699,7 @@ fn targets(s: &Session, cid: ItemId, lid: LayerId, p: &Value) -> Vec<(u64, Uid)>
 fn revert(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "essential.revert";
     let (cid, lid, _) = instance(s, p, C)?;
-    let ts = targets(s, cid, lid, p);
+    let ts = targets(s, cid, lid, uint_p(p, "control")?);
     if ts.is_empty() {
         return Ok(json!({"reverted": []}));
     }
@@ -733,7 +728,7 @@ fn revert(s: &mut Session, p: &Value) -> Result<Value> {
 fn push_to_comp(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "essential.pushToComp";
     let (cid, lid, src) = instance(s, p, C)?;
-    let ts = targets(s, cid, lid, p);
+    let ts = targets(s, cid, lid, uint_p(p, "control")?);
     let eg = s.project.comp(src).and_then(|c| c.essential.clone()).unwrap_or_default();
     let l = s.project.comp(cid).and_then(|c| c.layer(lid)).cloned().ok_or(EngineError::NoComp)?;
     let mut writes = vec![];
@@ -832,6 +827,19 @@ fn export_template(s: &mut Session, p: &Value) -> Result<Value> {
     s.refuse_export(&path)?;
     let comp = s.project.comp(cid).ok_or(EngineError::NoComp)?.clone();
     let eg = comp.essential.clone().filter(|e| !e.controls.is_empty()).ok_or_else(|| bad(C, "the composition has no Essential Graphics controls"))?;
+    // The archive's project copies the counter. Importing shifts every id past the destination's
+    // counter (at least 1) and refuses a sum past the limit, so a counter at the limit would make
+    // a template no project could import (and one past it is not a file that opens at all).
+    if s.project.next_id >= effectcraft_project::limits::MAX_NEXT_ID {
+        return Err(bad(
+            C,
+            format!(
+                "the template can't be exported: the project's ids reach {}, too many for any project to import it (at most {})",
+                s.project.next_id,
+                effectcraft_project::limits::MAX_NEXT_ID - 1
+            ),
+        ));
+    }
     let comp_name = s.project.item(cid).map(|i| i.name.clone()).unwrap_or_default();
     let name = str_p(p, "name").map(str::to_string).unwrap_or_else(|| if eg.name.is_empty() { comp_name.clone() } else { eg.name.clone() });
     // The project subset: the comp and everything it uses, at the root.
@@ -1042,6 +1050,15 @@ pub(crate) fn read_template_file(s: &Session, path: &str) -> Result<Vec<u8>> {
     })
 }
 
+/// Where a template's media goes first: `<dir>/<stem> Media`, next to the template file. When
+/// that name is taken the import publishes `<stem> Media (2)` and so on, in the same `<dir>`.
+pub fn template_media_dir(path: &str) -> std::path::PathBuf {
+    let pp = std::path::Path::new(path);
+    let dir = pp.parent().map(|d| d.to_path_buf()).unwrap_or_default();
+    let stem = pp.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Template".into());
+    dir.join(format!("{stem} Media"))
+}
+
 /// Where a template's `media/<item>/<file>` entry is written: `<media_dir>/<item>/<file>`.
 /// `None` unless `<item>` is all digits and `<file>` is a plain file name (not empty, `.` or
 /// `..`, no separators, and on Windows no drive, stream or device name), so every entry lands
@@ -1081,6 +1098,20 @@ fn roll_back(s: &mut Session, before: (std::sync::Arc<Project>, crate::History, 
     s.bump();
 }
 
+/// How many of a template's archive entries an import extracts into `media_dir` (the ones
+/// [`template_media_path`] accepts; one it skips writes nothing).
+fn count_media(media_dir: &std::path::Path, entries: &[(String, Vec<u8>)]) -> usize {
+    entries.iter().filter(|(k, _)| template_media_path(media_dir, k).is_some()).count()
+}
+
+/// How many media files importing the template `bytes` would extract, as `essential.importTemplate`
+/// decides it. A caller that must not take this from the app's reply (a manifest can carry any
+/// value for the keys `essential.templateInfo` adds) reads the template itself and asks here.
+pub fn template_media_files(path: &str, bytes: &[u8]) -> std::result::Result<usize, String> {
+    let (_, _, entries) = read_template(bytes)?;
+    Ok(count_media(&template_media_dir(path), &entries))
+}
+
 fn import_template(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "essential.importTemplate";
     let path = str_p(p, "path").ok_or_else(|| bad(C, "missing `path` (.ectemplate)"))?.to_string();
@@ -1089,6 +1120,14 @@ fn import_template(s: &mut Session, p: &Value) -> Result<Value> {
     drop(bytes);
     let name = manifest.get("name").and_then(Value::as_str).unwrap_or("Template").to_string();
     let tcomp = manifest.get("comp").and_then(Value::as_u64).map(ItemId).ok_or_else(|| bad(C, "manifest has no `comp`"))?;
+    // Every id shifts past the open project's: refuse before anything is written or changed when
+    // the counter would pass what a project may hold (the template itself loaded, so it is the
+    // open project that has no room left). The manifest's `comp` shifts too, and it is not
+    // checked by loading.
+    let max = effectcraft_project::limits::MAX_NEXT_ID;
+    if sub.next_id.checked_add(s.project.next_id).is_none_or(|n| n > max) || tcomp.0.checked_add(s.project.next_id).is_none_or(|n| n > max) {
+        return Err(bad(C, format!("{path} can't be imported: the open project has no room left for its ids (they would go out of range)")));
+    }
     // Media next to the template, in a new folder: `<dir>/<stem> Media/<item>/<file>`, or
     // `<stem> Media (2)` and so on when that name is taken. Entries that are not
     // `media/<digits>/<plain file name>` are skipped, as before.
@@ -1190,7 +1229,17 @@ fn import_template(s: &mut Session, p: &Value) -> Result<Value> {
 fn template_info(s: &mut Session, p: &Value) -> Result<Value> {
     let path = str_p(p, "path").ok_or_else(|| bad("essential.templateInfo", "missing `path`"))?;
     let bytes = read_template_file(s, path)?;
-    let (manifest, _, _) = read_template(&bytes).map_err(|e| bad("essential.templateInfo", e))?;
+    let (mut manifest, _, entries) = read_template(&bytes).map_err(|e| bad("essential.templateInfo", e))?;
+    // Where importing would write the template's media, so a confined agent's import can be
+    // checked against its write roots. Only the entries an import would extract count: one it
+    // skips writes nothing. The folder is the first name an import tries; when it is taken the
+    // import makes `<stem> Media (2)` and so on beside it, in the same folder.
+    let media_dir = template_media_dir(path);
+    let media = count_media(&media_dir, &entries);
+    if let Some(m) = manifest.as_object_mut() {
+        m.insert("mediaFiles".into(), json!(media));
+        m.insert("mediaFolder".into(), json!(media_dir.to_string_lossy()));
+    }
     Ok(manifest)
 }
 

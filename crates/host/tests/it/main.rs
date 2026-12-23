@@ -10,6 +10,7 @@ mod generated_presets;
 mod gif_animates;
 mod library;
 mod memory_budget;
+mod path_nulls;
 mod pick_whip;
 mod plugins;
 mod relink;
