@@ -550,12 +550,13 @@ fn effect_categories() -> Vec<MenuNode> {
 }
 
 /// [`TREE`] with the entries of the optional features this build has: Effect ▸ Connect AI Helper
-/// (`ai.connect`) after Scan for Effect Helpers with the engine's `sidecar` feature.
+/// (`ai.connect`) and Kinetic Captions from Audio (`ai.captions`) after Scan for Effect Helpers
+/// with the engine's `sidecar` feature.
 pub fn tree_text() -> std::borrow::Cow<'static, str> {
     #[cfg(feature = "sidecar")]
     {
         const AFTER: &str = "  Scan for Effect Helpers | effect.helpers.scan\n";
-        std::borrow::Cow::Owned(TREE.replacen(AFTER, &format!("{AFTER}  Connect AI Helper | ai.connect\n"), 1))
+        std::borrow::Cow::Owned(TREE.replacen(AFTER, &format!("{AFTER}  Connect AI Helper | ai.connect\n  Kinetic Captions from Audio | ai.captions\n"), 1))
     }
     #[cfg(not(feature = "sidecar"))]
     {

@@ -92,7 +92,16 @@ fn a_helper_of_another_protocol_or_without_the_feature_is_refused() {
     assert!(h.started().is_empty(), "the helper was not asked");
     // a kind this build cannot apply is refused before the helper is asked, even when offered
     let comp = s.active_comp_id().unwrap();
-    let spec = JobSpec { kind: "reframe", label: "Reframe", comp, layers: &[LayerId(layer)], params: json!({}), read: read_echo, apply: apply_echo };
+    let spec = JobSpec {
+        kind: "reframe",
+        label: "Reframe",
+        comp,
+        layers: &[LayerId(layer)],
+        params: json!({}),
+        read: Box::new(read_echo),
+        apply: Box::new(apply_echo),
+        prepare: None,
+    };
     assert!(start_job(&mut s, spec, true).unwrap_err().to_string().contains("not supported"));
     assert!(h.started().is_empty());
 }

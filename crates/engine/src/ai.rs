@@ -6,9 +6,9 @@
 //! | `ai.status` | (none) | asks the helper; `{connected, probing, port, version, protocol, features, featureStates, reason}` |
 //! | `ai.connect {port=9877}` | Effect | connects to the helper (on another port) |
 //! | `ai.echo` | (none) | the protocol test job on the selected layers |
+//! | `ai.captions` | Effect | kinetic captions from a layer's speech ([`captions`]) |
 //!
-//! This is the connection only: no AI feature uses it yet. A job kind the engine cannot apply is
-//! refused before the helper is asked ([`APPLIED_KINDS`]).
+//! A job kind the engine cannot apply is refused before the helper is asked ([`APPLIED_KINDS`]).
 //!
 //! `ai.echo` is disabled with a reason while no compatible helper is connected ([`NOT_CONNECTED`],
 //! a protocol mismatch, a helper without the feature). `enabled()` only reads the cached
@@ -50,7 +50,7 @@ pub(crate) const NOT_CONNECTED: &str = "AI helper not running (start craft-ai: c
 
 /// The job kinds whose results this build can apply. A helper may offer more; they are refused
 /// here before the helper is asked.
-pub const APPLIED_KINDS: &[&str] = &["echo"];
+pub const APPLIED_KINDS: &[&str] = &["echo", "transcribe"];
 
 /// The largest echo result file read back.
 pub const MAX_ECHO_BYTES: u64 = 1 << 20;
@@ -416,11 +416,17 @@ pub fn apply_atomic(s: &mut Session, label: &str, steps: Vec<Step>) -> Result<()
 
 /// What [`start_job`] runs on the job's thread once the helper's result files are checked: reads
 /// them (in the job folder, still off the session's thread) and returns the apply steps' input.
-pub type Reader = fn(&[PathBuf], &Path) -> std::result::Result<Value, String>;
+pub type Reader = Box<dyn FnOnce(&[PathBuf], &Path) -> std::result::Result<Value, String> + Send>;
 
 /// What [`start_job`] runs on the session's thread when the fingerprint still holds: the steps
 /// that apply the result read by the [`Reader`].
-pub type Applier = fn(&Fingerprint, Value) -> Result<(Vec<Step>, Value)>;
+pub type Applier = Box<dyn FnOnce(&Fingerprint, Value) -> Result<(Vec<Step>, Value)> + Send>;
+
+/// What [`start_job`] runs on the job's thread before the helper is asked: writes the job's input
+/// files into the (new, empty) job folder and returns their paths, which replace the target
+/// layers' footage files as the request's `inputs`. It may stop early when the task is cancelled
+/// (returning [`crate::render_queue::CANCELLED`]).
+pub type Prepare = Box<dyn FnOnce(&Path, &crate::jobs::TaskCtl) -> std::result::Result<Vec<String>, String> + Send>;
 
 /// One AI job ([`start_job`]).
 pub struct JobSpec<'a> {
@@ -432,12 +438,14 @@ pub struct JobSpec<'a> {
     pub params: Value,
     pub read: Reader,
     pub apply: Applier,
+    /// Makes the inputs on the job's thread (`None`: the target layers' footage files).
+    pub prepare: Option<Prepare>,
 }
 
 /// Start a `kind` job on `layers` of `comp` (see the module docs). `wait` runs it to the end,
 /// result applied, before returning (not in an [`AiState::background`] host).
 pub fn start_job(s: &mut Session, spec: JobSpec, wait: bool) -> Result<Value> {
-    let JobSpec { kind, label, comp, layers, params, read, apply } = spec;
+    let JobSpec { kind, label, comp, layers, params, read, apply, prepare } = spec;
     if !APPLIED_KINDS.contains(&kind) {
         return Err(EngineError::Other(format!("`{kind}` jobs are not supported by this build")));
     }
@@ -461,11 +469,17 @@ pub fn start_job(s: &mut Session, spec: JobSpec, wait: bool) -> Result<Value> {
     let fail = |e: std::io::Error| EngineError::Other(format!("AI cache {}: {e}", root.display()));
     let ai_dir = open_ai_dir(&root).map_err(fail)?;
     let dir = JobDir(create_job_dir(&ai_dir, || job_dir_name(kind)).map_err(fail)?);
-    let req = JobRequest { kind: kind.into(), inputs, params, out_dir: dir.0.to_string_lossy().into() };
+    let mut req = JobRequest { kind: kind.into(), inputs, params, out_dir: dir.0.to_string_lossy().into() };
     let limits = s.ai.limits;
     let task_label = label.to_string();
     let work = move |ctl: &crate::jobs::TaskCtl| -> std::result::Result<Apply, String> {
         let dir = dir;
+        if let Some(prepare) = prepare {
+            req.inputs = prepare(&dir.0, ctl)?;
+            if ctl.cancelled() {
+                return Err(crate::render_queue::CANCELLED.to_string());
+            }
+        }
         let mut on_progress = |f: f64, st: &str| {
             ctl.progress((f.clamp(0.0, 1.0) * 1000.0) as u64, 1000);
             ctl.message(st.chars().take(200).collect::<String>());
@@ -496,6 +510,7 @@ pub fn start_job(s: &mut Session, spec: JobSpec, wait: bool) -> Result<Value> {
 fn task_kind(kind: &str) -> &'static str {
     match kind {
         "echo" => "aiEcho",
+        "transcribe" => "aiCaptions",
         _ => "ai",
     }
 }
@@ -513,7 +528,7 @@ fn echo(s: &mut Session, p: &Value) -> Result<Value> {
             params[k] = json!(n.min(1000));
         }
     }
-    let spec = JobSpec { kind: "echo", label: "AI Echo", comp, layers: &layers, params, read: read_echo, apply: apply_echo };
+    let spec = JobSpec { kind: "echo", label: "AI Echo", comp, layers: &layers, params, read: Box::new(read_echo), apply: Box::new(apply_echo), prepare: None };
     start_job(s, spec, b_p(p, "wait").unwrap_or(false))
 }
 
@@ -568,6 +583,8 @@ fn apply_echo(fp: &Fingerprint, read: Value) -> Result<(Vec<Step>, Value)> {
     let out = json!({"layers": fp.layers.iter().map(|(l, _)| l.id.0).collect::<Vec<_>>(), "file": read.get("file")});
     Ok((vec![mark, note], out))
 }
+
+pub mod captions;
 
 #[cfg(test)]
 #[path = "ai_tests.rs"]
